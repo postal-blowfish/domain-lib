@@ -12,10 +12,14 @@ namespace DomainLib.Map;
 public partial class SelectionLayer : Node2D
 {
     private static readonly Color BracketColor = new(1f, 0.95f, 0.8f, 0.75f);
-    private static readonly Color PathColor = new(1f, 1f, 1f, 0.7f);
+    /// <summary>Guideline colours: within movement, within double movement, out of reach.</summary>
+    public static readonly Color InMoveColor = new(0.35f, 0.95f, 0.45f, 0.95f);
+    public static readonly Color InDashColor = new(1f, 0.85f, 0.2f, 0.95f);
+    public static readonly Color OutOfReachColor = new(1f, 0.32f, 0.3f, 0.95f);
 
     private Rect2? _box;
     private Vector2[] _path = [];
+    private Color _pathColor = InMoveColor;
     private float _lineWidth = 1.5f;
 
     public void ShowSelection(BattleMap? map, HexCoord? cell, Vector2? centre = null)
@@ -30,11 +34,13 @@ public partial class SelectionLayer : Node2D
         QueueRedraw();
     }
 
-    public void ShowPath(BattleMap? map, HexCoord? from, IReadOnlyList<HexCoord>? path)
+    /// <summary>A thin guideline from the token through the centres of the path's cells, in the given colour.</summary>
+    public void ShowPath(BattleMap? map, HexCoord? from, IReadOnlyList<HexCoord>? path, Color? color = null)
     {
         _path = map is not null && from is { } f && path is { Count: > 0 }
             ? new[] { f }.Concat(path).Select(c => MapView.ToVector(map.Layout.CenterOf(c))).ToArray()
             : [];
+        _pathColor = color ?? InMoveColor;
         QueueRedraw();
     }
 
@@ -48,8 +54,8 @@ public partial class SelectionLayer : Node2D
     {
         if (_path.Length > 1)
         {
-            DrawPolyline(_path, PathColor, _lineWidth * 2, true);
-            DrawCircle(_path[^1], _lineWidth * 4, PathColor);
+            DrawPolyline(_path, _pathColor, _lineWidth, true);
+            DrawCircle(_path[^1], _lineWidth * 2.5f, _pathColor);
         }
         if (_box is not { } box) return;
         // Corner brackets only: enough to frame the token without boxing it in.

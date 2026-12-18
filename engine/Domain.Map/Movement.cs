@@ -92,6 +92,17 @@ public sealed class MovementTracker
         return new Reach(tokenId, from, move, dash, Search(map, tokenId, from, s.ChallengingEntered, dash));
     }
 
+    /// <summary>
+    /// The cheapest way to every cell the token could ever walk to from where it stands, ignoring this turn's
+    /// budget (for showing how far out of reach a cell is). Cells it can't get to at all are left out.
+    /// </summary>
+    public IReadOnlyDictionary<HexCoord, ReachCell> PathsFrom(BattleMap map, string tokenId)
+    {
+        var s = State(tokenId);
+        var from = map.CellOf(tokenId) ?? throw new MapException($"Token '{tokenId}' is not on the map.");
+        return Search(map, tokenId, from, s.ChallengingEntered, int.MaxValue / 2);
+    }
+
     /// <summary>Moves a token along the cheapest way to a cell in reach, spending its movement. Returns the step taken.</summary>
     public ReachCell Move(BattleMap map, string tokenId, HexCoord to)
     {

@@ -176,6 +176,18 @@ public class MovementTests
     }
 
     [Fact]
+    public void Paths_beyond_this_turns_reach_are_still_found_but_walled_off_cells_are_not()
+    {
+        var wall = Enumerable.Range(0, 5).Select(r => (5, r, CellState.Impassable)).ToArray();
+        var (map, moves) = Setup(1, wall);
+        var all = moves.PathsFrom(map, "hero");
+        Assert.Equal(4, all[new(4, 2)].Cost);                 // well past double movement (2)
+        Assert.False(moves.ReachOf(map, "hero").Cells.ContainsKey(new(4, 2)));
+        Assert.False(all.ContainsKey(new(6, 2)));              // behind the wall
+        Assert.False(all.ContainsKey(new(5, 2)));              // impassable itself
+    }
+
+    [Fact]
     public void Unknown_tokens_and_negative_speeds_are_refused()
     {
         var moves = new MovementTracker();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Domain.Map;
 using DomainLib.Map;
@@ -24,6 +25,7 @@ public partial class TokenPlay : PanelContainer
     private Action<string>? _log;
     private string? _selected;
     private Reach? _reach;
+    private IReadOnlyDictionary<HexCoord, ReachCell>? _allPaths;
     private bool _moving;
     private bool _moveMode = true;
     private ShaderMaterial _glow = null!;
@@ -121,6 +123,7 @@ public partial class TokenPlay : PanelContainer
     {
         var map = _view.Map;
         _reach = _selected is not null && map is not null && _moveMode ? _view.Movement.ReachOf(map, _selected) : null;
+        _allPaths = _reach is not null ? _view.Movement.PathsFrom(map!, _selected!) : null;
         _view.ReachOverlay.Show(map, _reach);
         _view.SelectionOverlay.ShowSelection(map, _selected is not null ? map?.CellOf(_selected) : null);
         _view.SelectionOverlay.ShowPath(null, null, null);
@@ -178,15 +181,28 @@ public partial class TokenPlay : PanelContainer
     {
         var map = _view.Map;
         if (_moving || map is null || _selected is null || _reach is null) return;
-        if (cell is { } c && _reach.Cells.TryGetValue(c, out var r))
+        // Guideline: green within movement, yellow within double movement, red anywhere else.
+        if (cell is not { } c || c == _reach.From)
         {
-            _view.SelectionOverlay.ShowPath(map, _reach.From, r.Path);
-            string band = _reach.InMove(c) ? "within movement" : "double movement";
-            _view.SetStatus($"{map.Describe(c)}  |  move cost {r.Cost} ({band})");
+            _view.SelectionOverlay.ShowPath(null, null, null);
+        }
+        else if (_reach.Cells.TryGetValue(c, out var r))
+        {
+            bool inMove = _reach.InMove(c);
+            _view.SelectionOverlay.ShowPath(map, _reach.From, r.Path, inMove ? SelectionLayer.InMoveColor : SelectionLayer.InDashColor);
+            _view.SetStatus($"{map.Describe(c)}  |  move cost {r.Cost} ({(inMove ? "within movement" : "double movement")})");
+        }
+        else if (_allPaths?.TryGetValue(c, out var far) == true)
+        {
+            // Out of reach this turn: show the way it would take, in red.
+            _view.SelectionOverlay.ShowPath(map, _reach.From, far.Path, SelectionLayer.OutOfReachColor);
+            _view.SetStatus($"{map.Describe(c)}  |  out of reach: costs {far.Cost}, {_reach.DashBudget} left with double movement");
         }
         else
         {
-            _view.SelectionOverlay.ShowPath(null, null, null);
+            // No way there at all (impassable, occupied or walled off): a straight red line.
+            _view.SelectionOverlay.ShowPath(map, _reach.From, [c], SelectionLayer.OutOfReachColor);
+            _view.SetStatus($"{map.Describe(c)}  |  can't get there");
         }
     }
 
