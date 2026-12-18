@@ -215,7 +215,7 @@ public partial class TokenPlay : PanelContainer
             var color = inMove ? SelectionLayer.InMoveColor : SelectionLayer.InDashColor;
             _view.SelectionOverlay.ShowPath(map, _reach.From, r.Path, color);
             _view.SetStatus($"{map.Describe(c)}  |  move cost {r.Cost} ({(inMove ? "within movement" : "double movement")})");
-            var lines = new List<string> { PathLine(map, r), budgets };
+            var lines = new List<string> { PathLine(map, r, inMove ? "move" : "double"), budgets };
             lines.Add(inMove
                 ? $"After: {{move}} {moveLeft - r.Cost} left"
                 : $"Uses {{double}}: {r.Cost - moveLeft} past {{move}}, {{double}} {dashLeft - r.Cost} left after");
@@ -228,8 +228,8 @@ public partial class TokenPlay : PanelContainer
             // Out of reach this turn: show the way it would take, in red.
             _view.SelectionOverlay.ShowPath(map, _reach.From, far.Path, SelectionLayer.OutOfReachColor);
             _view.SetStatus($"{map.Describe(c)}  |  out of reach: costs {far.Cost}, {dashLeft} left with double movement");
-            tip.ShowText($"{{move}} Planning: {who} (out of reach)", SelectionLayer.OutOfReachColor,
-                [PathLine(map, far), budgets, $"{far.Cost - dashLeft} more than {{double}} allows this turn"]);
+            tip.ShowText($"{{out}} Planning: {who} (out of reach)", SelectionLayer.OutOfReachColor,
+                [PathLine(map, far, "out"), budgets, $"{far.Cost - dashLeft} more than {{double}} allows this turn"]);
             return;
         }
         // No way there at all (impassable, occupied or walled off): a straight red line.
@@ -238,15 +238,16 @@ public partial class TokenPlay : PanelContainer
         string why = map.StateOf(c) == CellState.Impassable ? "Impassable"
             : map.InhabitantsOf(c) is { Count: > 0 } there ? $"Occupied by {string.Join(", ", there.Select(Pretty))}"
             : "No way through";
-        tip.ShowText($"{{move}} Planning: {who} (can't get there)", SelectionLayer.OutOfReachColor, [why, budgets]);
+        tip.ShowText($"{{out}} Planning: {who} (can't get there)", SelectionLayer.OutOfReachColor, [why, budgets]);
     }
 
-    private static string PathLine(BattleMap map, ReachCell r)
+    /// <summary>The path's cells and cost; the arrow by the cost is in the band's colour ({move}, {double} or {out}).</summary>
+    private static string PathLine(BattleMap map, ReachCell r, string band)
     {
         int challenging = r.Path.Count(p => map.StateOf(p) == CellState.Challenging);
         string cells = r.Path.Count == 1 ? "1 cell" : $"{r.Path.Count} cells";
         string rough = challenging == 0 ? "" : $", {challenging} challenging";
-        return $"Path: {cells}{rough}, costs {{move}} {r.Cost}";
+        return $"Path: {cells}{rough}, costs {{{band}}} {r.Cost}";
     }
 
     public void NewRound()

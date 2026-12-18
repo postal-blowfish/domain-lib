@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <!-- Double movement: two arrows pointing up and to the right, one behind the other. White so it can be tinted. -->
-  <path d="M4,22 L16,10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-  <path d="M8,9 L17,9 L17,18" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
-  <path d="M11,29 L25,15" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-  <path d="M15,14 L26,14 L26,25" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

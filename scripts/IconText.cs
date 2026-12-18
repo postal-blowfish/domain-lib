@@ -1,19 +1,24 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using DomainLib.Map;
 using Godot;
 
 namespace DomainLib;
 
 /// <summary>
-/// A line of text with small icons in it. Write the icons as markers in the text: {move} for movement,
-/// {double} for double movement. Icons are white SVGs tinted to the text colour.
+/// A line of text with small icons in it. Write the icons as markers in the text. The movement arrow comes
+/// in the guideline's colours, so colour says which band a number belongs to: {move} green (movement),
+/// {double} yellow (double movement), {out} red (out of reach).
 /// </summary>
 public static partial class IconText
 {
-    private static readonly Dictionary<string, string> Icons = new()
+    private const string Arrow = "res://icons/move.svg";
+
+    private static readonly Dictionary<string, (string Path, Color Tint)> Icons = new()
     {
-        ["move"] = "res://icons/move.svg",
-        ["double"] = "res://icons/move_double.svg",
+        ["move"] = (Arrow, SelectionLayer.InMoveColor),
+        ["double"] = (Arrow, SelectionLayer.InDashColor),
+        ["out"] = (Arrow, SelectionLayer.OutOfReachColor),
     };
 
     [GeneratedRegex(@"\{(\w+)\}")]
@@ -28,16 +33,16 @@ public static partial class IconText
         int at = 0;
         foreach (Match m in Marker().Matches(text))
         {
-            if (!Icons.TryGetValue(m.Groups[1].Value, out var path)) continue;
+            if (!Icons.TryGetValue(m.Groups[1].Value, out var icon)) continue;
             AddText(row, text[at..m.Index], color, fontSize);
             row.AddChild(new TextureRect
             {
-                Texture = GD.Load<Texture2D>(path),
+                Texture = GD.Load<Texture2D>(icon.Path),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 CustomMinimumSize = new Vector2(fontSize + 2, fontSize + 2),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                Modulate = color,
+                Modulate = icon.Tint,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             });
             at = m.Index + m.Length;

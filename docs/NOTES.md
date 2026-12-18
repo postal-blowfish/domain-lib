@@ -64,9 +64,10 @@ Saved characters should record which rules version built them.
 - Planning readout: while a token is selected with Move active, a small panel follows the cursor: "Planning
   movement", the path's cells (and how many are challenging) and cost, movement and double movement left,
   what's left after the move, or how far out of reach it is / why there's no way there.
-- Icons instead of words: an up-right arrow (icons/move.svg) stands for movement and a double arrow
-  (icons/move_double.svg) for double movement, in the readout and the action bar. scripts/IconText.cs
-  builds lines with {move} / {double} markers.
+- Icons instead of words: an up-right arrow (icons/move.svg) stands for movement, coloured like the
+  guideline: green for movement, yellow for double movement, red for out of reach. Used in the readout
+  and the action bar; scripts/IconText.cs builds lines with {move} / {double} / {out} markers.
+- Palette: green / yellow / red mean movement / double movement / out of reach, for lines and icons alike.
 - Choices made: cells holding another token can't be entered or passed through. With no turn tracker yet,
   New Round resets everyone's movement and challenging count. Movement values are arbitrary demo numbers
   (knight 5, cleric 5, mage 6, rogue 7, beast 8, demon 6).
