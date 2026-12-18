@@ -26,6 +26,7 @@ public partial class TokenPlay : PanelContainer
     private string? _selected;
     private Reach? _reach;
     private IReadOnlyDictionary<HexCoord, ReachCell>? _allPaths;
+    private HexCoord? _hovered;
     private bool _moving;
     private bool _moveMode = true;
     private ShaderMaterial _glow = null!;
@@ -126,7 +127,7 @@ public partial class TokenPlay : PanelContainer
         _allPaths = _reach is not null ? _view.Movement.PathsFrom(map!, _selected!) : null;
         _view.ReachOverlay.Show(map, _reach);
         _view.SelectionOverlay.ShowSelection(map, _selected is not null ? map?.CellOf(_selected) : null);
-        _view.SelectionOverlay.ShowPath(null, null, null);
+        RefreshHover();
         if (_selected is null || map is null) return;
         var moves = _view.Movement;
         _name.Text = Pretty(_selected);
@@ -168,6 +169,7 @@ public partial class TokenPlay : PanelContainer
         _view.ReachOverlay.Show(null, null);
         _view.SelectionOverlay.ShowPath(null, null, null);
         _view.SelectionOverlay.ShowSelection(null, null);
+        _view.Tip.HideTip();
         _view.AnimateMove(id, step.Path, () =>
         {
             _moving = false;
@@ -179,31 +181,73 @@ public partial class TokenPlay : PanelContainer
 
     private void OnCellHovered(HexCoord? cell)
     {
+        _hovered = cell;
+        if (_moving) return;
+        RefreshHover();
+    }
+
+    /// <summary>
+    /// The guideline (green within movement, yellow within double movement, red anywhere else) and the
+    /// planning readout by the cursor, for the cell under the mouse.
+    /// </summary>
+    private void RefreshHover()
+    {
         var map = _view.Map;
-        if (_moving || map is null || _selected is null || _reach is null) return;
-        // Guideline: green within movement, yellow within double movement, red anywhere else.
-        if (cell is not { } c || c == _reach.From)
+        var tip = _view.Tip;
+        if (map is null || _selected is null || _reach is null || _hovered is not { } c)
         {
             _view.SelectionOverlay.ShowPath(null, null, null);
+            tip.HideTip();
+            return;
         }
-        else if (_reach.Cells.TryGetValue(c, out var r))
+        string who = Pretty(_selected);
+        int moveLeft = _reach.MoveBudget, dashLeft = _reach.DashBudget;
+        string budgets = $"Movement left: {moveLeft} of {_view.Movement.Speed(_selected)}, double movement left: {dashLeft}";
+
+        if (c == _reach.From)
+        {
+            _view.SelectionOverlay.ShowPath(null, null, null);
+            tip.ShowText($"Planning movement: {who}", Colors.White, [budgets, "Point at a cell to plan a path."]);
+            return;
+        }
+        if (_reach.Cells.TryGetValue(c, out var r))
         {
             bool inMove = _reach.InMove(c);
-            _view.SelectionOverlay.ShowPath(map, _reach.From, r.Path, inMove ? SelectionLayer.InMoveColor : SelectionLayer.InDashColor);
+            var color = inMove ? SelectionLayer.InMoveColor : SelectionLayer.InDashColor;
+            _view.SelectionOverlay.ShowPath(map, _reach.From, r.Path, color);
             _view.SetStatus($"{map.Describe(c)}  |  move cost {r.Cost} ({(inMove ? "within movement" : "double movement")})");
+            var lines = new List<string> { PathLine(map, r), budgets };
+            lines.Add(inMove
+                ? $"After this move: {moveLeft - r.Cost} movement left"
+                : $"Uses double movement: {r.Cost - moveLeft} past movement, {dashLeft - r.Cost} double left after");
+            lines.Add("Click to move.");
+            tip.ShowText(inMove ? $"Planning movement: {who}" : $"Planning movement: {who} (double movement)", color, lines);
+            return;
         }
-        else if (_allPaths?.TryGetValue(c, out var far) == true)
+        if (_allPaths?.TryGetValue(c, out var far) == true)
         {
             // Out of reach this turn: show the way it would take, in red.
             _view.SelectionOverlay.ShowPath(map, _reach.From, far.Path, SelectionLayer.OutOfReachColor);
-            _view.SetStatus($"{map.Describe(c)}  |  out of reach: costs {far.Cost}, {_reach.DashBudget} left with double movement");
+            _view.SetStatus($"{map.Describe(c)}  |  out of reach: costs {far.Cost}, {dashLeft} left with double movement");
+            tip.ShowText($"Planning movement: {who} (out of reach)", SelectionLayer.OutOfReachColor,
+                [PathLine(map, far), budgets, $"{far.Cost - dashLeft} more than double movement allows this turn"]);
+            return;
         }
-        else
-        {
-            // No way there at all (impassable, occupied or walled off): a straight red line.
-            _view.SelectionOverlay.ShowPath(map, _reach.From, [c], SelectionLayer.OutOfReachColor);
-            _view.SetStatus($"{map.Describe(c)}  |  can't get there");
-        }
+        // No way there at all (impassable, occupied or walled off): a straight red line.
+        _view.SelectionOverlay.ShowPath(map, _reach.From, [c], SelectionLayer.OutOfReachColor);
+        _view.SetStatus($"{map.Describe(c)}  |  can't get there");
+        string why = map.StateOf(c) == CellState.Impassable ? "Impassable"
+            : map.InhabitantsOf(c) is { Count: > 0 } there ? $"Occupied by {string.Join(", ", there.Select(Pretty))}"
+            : "No way through";
+        tip.ShowText($"Planning movement: {who} (can't get there)", SelectionLayer.OutOfReachColor, [why, budgets]);
+    }
+
+    private static string PathLine(BattleMap map, ReachCell r)
+    {
+        int challenging = r.Path.Count(p => map.StateOf(p) == CellState.Challenging);
+        string cells = r.Path.Count == 1 ? "1 cell" : $"{r.Path.Count} cells";
+        string rough = challenging == 0 ? "" : $", {challenging} challenging";
+        return $"Path: {cells}{rough}, costs {r.Cost} movement";
     }
 
     public void NewRound()

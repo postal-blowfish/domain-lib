@@ -84,6 +84,8 @@ public partial class MapView : Control
         viewport.GuiInput += OnViewportInput;
         viewport.Resized += () => { if (!_fitted) FitToView(); };
         viewport.MouseExited += () => ShowHover(null);
+        Tip = new CursorTip { Name = "CursorTip" };
+        viewport.AddChild(Tip);
 
         LoadMap(DefaultMapPath);
     }
@@ -114,6 +116,8 @@ public partial class MapView : Control
     public event Action? MapShown;
 
     public ReachLayer ReachOverlay => _reach;
+    /// <summary>The readout that follows the mouse over the map.</summary>
+    public CursorTip Tip { get; private set; } = null!;
     public SelectionLayer SelectionOverlay => _selection;
 
     public void SetStatus(string text) => _status.Text = text;

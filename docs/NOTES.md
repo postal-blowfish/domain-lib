@@ -61,9 +61,15 @@ Saved characters should record which rules version built them.
 - Guideline: hovering a cell draws a thin line from the token through the centres of the path's cells:
   green within movement, yellow within double movement, red beyond (the route it would take), or a straight
   red line when there's no way there at all.
+- Planning readout: while a token is selected with Move active, a small panel follows the cursor: "Planning
+  movement", the path's cells (and how many are challenging) and cost, movement and double movement left,
+  what's left after the move, or how far out of reach it is / why there's no way there.
 - Choices made: cells holding another token can't be entered or passed through. With no turn tracker yet,
   New Round resets everyone's movement and challenging count. Movement values are arbitrary demo numbers
   (knight 5, cleric 5, mage 6, rogue 7, beast 8, demon 6).
+
+## UI direction
+- Show as much information as possible in the UI for now; options to suppress readouts come later.
 
 ## To do
 - Dice log as a floating panel in the lower right that minimizes to a dice icon (done 2026-12-18; history is
@@ -79,6 +85,7 @@ Saved characters should record which rules version built them.
   offer valid moves.
 - Hot bar next to the categories for presets: groups of skills and powers placed there.
 - Turn tracker: turn order and whose turn it is; movement and the challenging count should reset per turn.
+- Settings to suppress UI readouts (planning readout by the cursor, status line, log notes...).
 - Decide whether allies can pass through each other's cells.
 - Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.
 - When the log is minimized, the icon shows an indicator when a new entry matches the notification settings.
