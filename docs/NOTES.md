@@ -53,7 +53,8 @@ Saved characters should record which rules version built them.
   brackets. Click another token to switch; click empty ground out of reach, or press Esc, to deselect.
 - Action bar (lower left): the token's name and movement left, then Move (the default, and the only working
   action), Skills and Powers (placeholders), four hot bar slots (placeholders) and New Round.
-- Reach: blue cells are within the token's movement, violet ones need double movement. Hovering a cell in
+- Reach: very faint teal-blue cells are within the token's movement, faint violet ones need double movement.
+  The shading uses hues opposite the green / yellow guideline on purpose, so the line keeps its contrast. Hovering a cell in
   reach shows the path and its cost; clicking it walks the token there and notes the move in the log.
 - Costs: 1 per cell; impassable blocks; challenging costs 1.5 per cell. In whole points that alternates
   within a turn (1st one entered costs 2, 2nd costs 1, 3rd costs 2...), carrying over between moves in the

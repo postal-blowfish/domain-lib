@@ -11,8 +11,8 @@ namespace DomainLib.Map;
 /// </summary>
 public partial class ReachLayer : Node2D
 {
-    public static readonly Color MoveTint = new(0.25f, 0.6f, 1f, 0.26f);
-    public static readonly Color DashTint = new(0.75f, 0.4f, 1f, 0.15f);
+    public static readonly Color MoveTint = new(0.35f, 0.8f, 0.95f, 0.14f);   // pale teal-blue
+    public static readonly Color DashTint = new(0.72f, 0.5f, 1f, 0.14f);      // pale violet
 
     private readonly List<(Vector2[] Hex, Color Color)> _cells = new();
 
