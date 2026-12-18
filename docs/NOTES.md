@@ -65,8 +65,9 @@ Saved characters should record which rules version built them.
   movement", the path's cells (and how many are challenging) and cost, movement and double movement left,
   what's left after the move, or how far out of reach it is / why there's no way there.
 - Icons instead of words: an up-right arrow (icons/move.svg) stands for movement, coloured like the
-  guideline: green for movement, yellow for double movement, red for out of reach. Used in the readout
-  and the action bar; scripts/IconText.cs builds lines with {move} / {double} / {out} markers.
+  guideline: green for movement, yellow for double movement. A red X (icons/cross.svg, reusable) marks
+  out of reach / can't get there. Used in the readout and the action bar; scripts/IconText.cs builds
+  lines with {move} / {double} / {out} (red X) / {x} (X in the text's colour) markers.
 - Palette: green / yellow / red mean movement / double movement / out of reach, for lines and icons alike.
 - Choices made: cells holding another token can't be entered or passed through. With no turn tracker yet,
   New Round resets everyone's movement and challenging count. Movement values are arbitrary demo numbers

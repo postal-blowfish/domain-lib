@@ -8,17 +8,21 @@ namespace DomainLib;
 /// <summary>
 /// A line of text with small icons in it. Write the icons as markers in the text. The movement arrow comes
 /// in the guideline's colours, so colour says which band a number belongs to: {move} green (movement),
-/// {double} yellow (double movement), {out} red (out of reach).
+/// {double} yellow (double movement). {out} is a red X (out of reach, blocked); {x} is the same X in the
+/// colour of the text around it, for general use.
 /// </summary>
 public static partial class IconText
 {
     private const string Arrow = "res://icons/move.svg";
+    private const string Cross = "res://icons/cross.svg";
 
-    private static readonly Dictionary<string, (string Path, Color Tint)> Icons = new()
+    // Tint null: the icon takes the text's colour.
+    private static readonly Dictionary<string, (string Path, Color? Tint)> Icons = new()
     {
         ["move"] = (Arrow, SelectionLayer.InMoveColor),
         ["double"] = (Arrow, SelectionLayer.InDashColor),
-        ["out"] = (Arrow, SelectionLayer.OutOfReachColor),
+        ["out"] = (Cross, SelectionLayer.OutOfReachColor),
+        ["x"] = (Cross, null),
     };
 
     [GeneratedRegex(@"\{(\w+)\}")]
@@ -42,7 +46,7 @@ public static partial class IconText
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 CustomMinimumSize = new Vector2(fontSize + 2, fontSize + 2),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                Modulate = icon.Tint,
+                Modulate = icon.Tint ?? color,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             });
             at = m.Index + m.Length;
