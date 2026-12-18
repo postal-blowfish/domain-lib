@@ -25,7 +25,7 @@ public sealed class DiceEngine
     public RollResult Roll(string input)
     {
         var division = Settings.Division;
-        var parsed = RollParser.Parse(input, Settings.Validation);
+        var parsed = RollParser.Parse(input, Settings);
 
         ExpressionEvaluator.Validate(parsed.Expression, Symbols, division);
         if (parsed.Target is Expr targetExpr)

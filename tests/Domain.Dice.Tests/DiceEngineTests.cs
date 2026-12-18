@@ -4,6 +4,8 @@ namespace Domain.Dice.Tests;
 
 public class DiceEngineTests
 {
+    private static readonly DiceSettings Div = new() { AllowDivision = true };
+
     private static DiceEngine Engine(params int[] rolls) => new(new FixedRoller(rolls));
 
     private static DiceEngine Engine(DiceSettings settings, params int[] rolls) => new(new FixedRoller(rolls), settings);
@@ -82,14 +84,14 @@ public class DiceEngineTests
     [InlineData(DivisionMode.Truncate, "8/3", 2)]
     public void Division_modes(DivisionMode mode, string expression, int expected)
     {
-        var engine = Engine(new DiceSettings { Division = mode });
+        var engine = Engine(new DiceSettings { Division = mode, AllowDivision = true });
         Assert.Equal(expected, engine.Roll(expression).Total);
     }
 
     [Fact]
     public void Division_by_zero_is_reported()
     {
-        var ex = Assert.Throws<DiceException>(() => Engine().Roll("5/(2-2)"));
+        var ex = Assert.Throws<DiceException>(() => Engine(Div).Roll("5/(2-2)"));
         Assert.Contains("zero", ex.Message);
     }
 

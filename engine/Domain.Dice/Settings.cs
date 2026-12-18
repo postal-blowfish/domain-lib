@@ -31,4 +31,12 @@ public sealed record DiceSettings
 {
     public DivisionMode Division { get; init; } = DivisionMode.Truncate;
     public ValidationMode Validation { get; init; } = ValidationMode.Loose;
+
+    /// <summary>
+    /// Division ("/" or "÷") is turned off until there's a rules reason for it: a divisor with dice
+    /// can roll zero, which can't be caught before rolling. When false, any division is refused
+    /// before anything is rolled. The parsing, evaluation and <see cref="Division"/> rounding are
+    /// kept and tested so it can be switched back on.
+    /// </summary>
+    public bool AllowDivision { get; init; } = false;
 }

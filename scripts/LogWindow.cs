@@ -47,6 +47,9 @@ public partial class LogWindow : Control
         SetupOption(_validationOption, _settings.Validation, "Loose (1-99)", "Strict (standard dice)");
         _outputOption.ItemSelected += i => { _settings.Output = (OutputMode)(int)i; ApplySettings(); };
         _divisionOption.ItemSelected += i => { _settings.Division = (DivisionMode)(int)i; ApplySettings(); };
+        // Division is switched off in the engine for now; keep the setting but grey it out.
+        _divisionOption.Disabled = !_engine.Settings.AllowDivision;
+        if (_divisionOption.Disabled) _divisionOption.TooltipText = "Division is turned off.";
         _validationOption.ItemSelected += i => { _settings.Validation = (ValidationMode)(int)i; ApplySettings(); };
 
         GetNode<Button>("Margin/VBox/TopBar/SettingsButton").Pressed += () => _settingsDialog.PopupCentered();

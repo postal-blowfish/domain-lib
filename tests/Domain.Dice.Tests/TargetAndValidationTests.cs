@@ -4,6 +4,8 @@ namespace Domain.Dice.Tests;
 
 public class TargetAndValidationTests
 {
+    private static readonly DiceSettings Div = new() { AllowDivision = true };
+
     [Fact]
     public void Target_can_use_symbols_and_operators()
     {
@@ -38,7 +40,7 @@ public class TargetAndValidationTests
     [Fact]
     public void Target_side_is_as_flexible_as_the_roll()
     {
-        var engine = new DiceEngine(new FixedRoller(10, 3));
+        var engine = new DiceEngine(new FixedRoller(10, 3), Div);
         engine.Symbols.Set("DT", 7);
         var result = engine.Roll("d20 | (DT + 1d4) * 2 / 3");
         Assert.Equal(6, result.Target); // (7 + 3) * 2 / 3 = 20 / 3 = 6 (rounded down)
@@ -70,7 +72,7 @@ public class TargetAndValidationTests
     public void Nothing_is_rolled_when_any_part_is_invalid(ValidationMode mode, string input)
     {
         var roller = new FixedRoller(); // throws if asked for a value
-        var engine = new DiceEngine(roller, new DiceSettings { Validation = mode });
+        var engine = new DiceEngine(roller, new DiceSettings { Validation = mode, AllowDivision = true });
         engine.Symbols.Set("TAL", 4);
 
         Assert.Throws<DiceException>(() => engine.Roll(input));
@@ -81,7 +83,7 @@ public class TargetAndValidationTests
     public void Dice_divisor_that_rolls_zero_is_still_reported()
     {
         // Can't be known before rolling, so it fails after: an error, never a crash or a result.
-        var ex = Assert.Throws<DiceException>(() => new DiceEngine(new FixedRoller(2, 2)).Roll("5/(1d4-1d4)"));
+        var ex = Assert.Throws<DiceException>(() => new DiceEngine(new FixedRoller(2, 2), Div).Roll("5/(1d4-1d4)"));
         Assert.Contains("zero", ex.Message);
     }
 
@@ -154,14 +156,14 @@ public class TargetAndValidationTests
     [Fact]
     public void Truncate_rounds_negatives_down()
     {
-        Assert.Equal(-4, new DiceEngine().Roll("-7/2").Total);
-        Assert.Equal(-3, new DiceEngine(settings: new DiceSettings { Division = DivisionMode.Round }).Roll("-7/2").Total);
+        Assert.Equal(-4, new DiceEngine(settings: Div).Roll("-7/2").Total);
+        Assert.Equal(-3, new DiceEngine(settings: new DiceSettings { Division = DivisionMode.Round, AllowDivision = true }).Roll("-7/2").Total);
     }
 
     [Fact]
     public void Unicode_times_and_divide_are_accepted()
     {
         Assert.Equal(12, new DiceEngine().Roll("3 \u00D7 4").Total);
-        Assert.Equal(3, new DiceEngine().Roll("7 \u00F7 2").Total);
+        Assert.Equal(3, new DiceEngine(settings: Div).Roll("7 \u00F7 2").Total);
     }
 }

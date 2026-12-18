@@ -17,28 +17,31 @@ public sealed record ParsedRoll(Expr Expression, Expr? Target);
 /// </summary>
 public static class RollParser
 {
-    public static ParsedRoll Parse(string input, ValidationMode validation)
+    public static ParsedRoll Parse(string input, DiceSettings settings)
     {
         if (string.IsNullOrWhiteSpace(input))
             throw new DiceException("Nothing to roll.");
 
         int pipe = input.IndexOf('|');
         if (pipe < 0)
-            return new ParsedRoll(ParseExpression(input, validation, "Nothing to roll."), null);
+            return new ParsedRoll(ParseExpression(input, settings, "Nothing to roll."), null);
 
         if (input.IndexOf('|', pipe + 1) >= 0)
             throw new DiceException("Only one '|' target is allowed.");
 
-        var expr = ParseExpression(input.Substring(0, pipe), validation, "Nothing to roll before '|'.");
-        var target = ParseExpression(input.Substring(pipe + 1), validation, "Missing target after '|'.");
+        var expr = ParseExpression(input.Substring(0, pipe), settings, "Nothing to roll before '|'.");
+        var target = ParseExpression(input.Substring(pipe + 1), settings, "Missing target after '|'.");
         return new ParsedRoll(expr, target);
     }
 
-    private static Expr ParseExpression(string text, ValidationMode validation, string emptyMessage)
+    private static Expr ParseExpression(string text, DiceSettings settings, string emptyMessage)
     {
         if (string.IsNullOrWhiteSpace(text))
             throw new DiceException(emptyMessage);
-        return new Parser(Tokenize(text, validation)).ParseAll();
+        var tokens = Tokenize(text, settings.Validation);
+        if (!settings.AllowDivision && tokens.Exists(t => t.Kind == Kind.Slash))
+            throw new DiceException("Division is turned off.");
+        return new Parser(tokens).ParseAll();
     }
 
     // ---- Tokenizer -------------------------------------------------------
