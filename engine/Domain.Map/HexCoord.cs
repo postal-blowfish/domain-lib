@@ -33,5 +33,32 @@ public readonly record struct HexCoord(int Col, int Row)
         return (Math.Abs(dq) + Math.Abs(dr) + Math.Abs(dq + dr)) / 2;
     }
 
+    /// <summary>Rounds fractional axial coordinates to the nearest cell (cube rounding).</summary>
+    public static HexCoord RoundAxial(double q, double r)
+    {
+        double s = -q - r;
+        double rq = Math.Round(q), rr = Math.Round(r), rs = Math.Round(s);
+        double dq = Math.Abs(rq - q), dr = Math.Abs(rr - r), ds = Math.Abs(rs - s);
+        if (dq > dr && dq > ds) rq = -rr - rs;
+        else if (dr > ds) rr = -rq - rs;
+        return FromAxial((int)rq, (int)rr);
+    }
+
+    /// <summary>
+    /// The cells on a straight line from this cell to another, both ends included, each one step from the
+    /// last. Used to fill in the cells a fast paint stroke skips between two mouse positions.
+    /// </summary>
+    public IEnumerable<HexCoord> LineTo(HexCoord other)
+    {
+        int n = DistanceTo(other);
+        // A tiny nudge keeps points that land exactly on an edge from flipping between cells.
+        double aq = Q + 1e-6, ar = Row + 2e-6, bq = other.Q + 1e-6, br = other.Row + 2e-6;
+        for (int i = 0; i <= n; i++)
+        {
+            double t = n == 0 ? 0 : (double)i / n;
+            yield return RoundAxial(aq + (bq - aq) * t, ar + (br - ar) * t);
+        }
+    }
+
     public override string ToString() => $"{Col},{Row}";
 }

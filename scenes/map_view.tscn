@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/MapView.cs" id="1_view"]
 [ext_resource type="Script" path="res://scripts/map/TerrainLayer.cs" id="2_terrain"]
 [ext_resource type="Script" path="res://scripts/map/HexGridLayer.cs" id="3_grid"]
 [ext_resource type="Shader" path="res://shaders/grid_invert.gdshader" id="4_shader"]
+[ext_resource type="Script" path="res://scripts/map/CursorLayer.cs" id="5_cursor"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
 shader = ExtResource("4_shader")
@@ -56,6 +57,9 @@ script = ExtResource("2_terrain")
 [node name="Grid" type="Node2D" parent="Viewport/World"]
 material = SubResource("ShaderMaterial_grid")
 script = ExtResource("3_grid")
+
+[node name="Cursor" type="Node2D" parent="Viewport/World"]
+script = ExtResource("5_cursor")
 
 [node name="Tokens" type="Node2D" parent="Viewport/World"]
 

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using DomainLib.Editor;
 using DomainLib.Map;
 using Godot;
 
@@ -9,6 +11,8 @@ namespace DomainLib;
 /// bar is docked along the bottom (hiding off the edge when auto-hide is on).
 /// Minimizing the log hides the panel and shows a dice icon in its place; clicking the icon brings it back.
 /// The log keeps its history either way, because the panel is only hidden, never freed.
+/// Map > Edit Map and New Map open the map editor panel on the left; leaving the editor, switching maps,
+/// starting another map or quitting with unsaved edits asks whether to save them first.
 /// </summary>
 public partial class MainScreen : Control
 {
@@ -29,6 +33,8 @@ public partial class MainScreen : Control
     private readonly List<string> _mapPaths = new();
     private float _logHeight;
     private float _iconHeight;
+    private MapEditor _editor = null!;
+    private PopupMenu _mapMenu = null!;
 
     public override void _Ready()
     {
@@ -45,8 +51,14 @@ public partial class MainScreen : Control
         _edge = GetNode<Control>("MenuEdge");
         _edge.GuiInput += OnEdgeInput;
 
+        _editor = GetNode<MapEditor>("MapEditor");
+        _editor.Init(_mapView);
+        _editor.DoneRequested += () => GuardUnsaved(_editor.Close);
+        // Quitting goes through the unsaved-changes check too.
+        GetTree().AutoAcceptQuit = false;
+
         BuildFileMenu(GetNode<PopupMenu>("MenuDock/Menus/File"));
-        BuildMapMenu(GetNode<PopupMenu>("MenuDock/Menus/Map"));
+        BuildMapMenu(_mapMenu = GetNode<PopupMenu>("MenuDock/Menus/Map"));
         BuildViewMenu(_viewMenu = GetNode<PopupMenu>("MenuDock/Menus/View"));
 
         // A menu bar along the bottom opens its menus upward, so they don't cover the bar.
@@ -109,7 +121,7 @@ public partial class MainScreen : Control
         AddPlaceholder(menu, "Load Map State...", (int)FileItem.LoadState);
         menu.AddSeparator();
         menu.AddItem("Quit", (int)FileItem.Quit);
-        menu.IdPressed += id => { if (id == (int)FileItem.Quit) GetTree().Quit(); };
+        menu.IdPressed += id => { if (id == (int)FileItem.Quit) RequestQuit(); };
     }
 
     private void BuildMapMenu(PopupMenu menu)
@@ -119,11 +131,119 @@ public partial class MainScreen : Control
         _switchMenu.IndexPressed += i =>
         {
             if (i < 0 || i >= _mapPaths.Count) return;
-            if (_mapView.LoadMap(_mapPaths[(int)i]) is { } error) GD.PushWarning(error);
+            string path = _mapPaths[(int)i];
+            GuardUnsaved(() =>
+            {
+                _editor.Close();
+                if (_mapView.LoadMap(path) is { } error) ShowError(error);
+            });
         };
         menu.AddSubmenuNodeItem("Switch Map", _switchMenu, (int)MapItem.Switch);
-        AddPlaceholder(menu, "Edit Map", (int)MapItem.Edit);
-        AddPlaceholder(menu, "New Map...", (int)MapItem.New);
+        menu.AddItem("Edit Map", (int)MapItem.Edit);
+        menu.AddItem("New Map...", (int)MapItem.New);
+        menu.AboutToPopup += () =>
+            menu.SetItemDisabled(menu.GetItemIndex((int)MapItem.Edit), _editor.IsOpen || _mapView.CurrentPath is null);
+        menu.IdPressed += id =>
+        {
+            switch ((MapItem)(int)id)
+            {
+                case MapItem.Edit: EditCurrentMap(); break;
+                case MapItem.New: GuardUnsaved(() => { _editor.Close(); PickNewMapImage(); }); break;
+            }
+        };
+    }
+
+    // ---- Map editor ---------------------------------------------------------------------------
+
+    public MapEditor Editor => _editor;
+
+    public void EditCurrentMap()
+    {
+        if (_editor.IsOpen || _mapView.CurrentPath is not { } path) return;
+        if (_editor.OpenExisting(path) is { } error) ShowError(error);
+    }
+
+    private void PickNewMapImage()
+    {
+        var dialog = new FileDialog
+        {
+            Title = "New Map: choose the map image",
+            FileMode = FileDialog.FileModeEnum.OpenFile,
+            Access = FileDialog.AccessEnum.Filesystem,
+            Filters = ["*.png, *.jpg, *.jpeg, *.webp ; Images"],
+            UseNativeDialog = false,
+        };
+        dialog.FileSelected += file => { dialog.QueueFree(); AskNewMapName(file); };
+        dialog.Canceled += dialog.QueueFree;
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(900, 600));
+    }
+
+    private void AskNewMapName(string imageFile)
+    {
+        var dialog = new ConfirmationDialog { Title = "New Map", OkButtonText = "Create" };
+        var box = new VBoxContainer();
+        box.AddChild(new Label { Text = "Map name:" });
+        var name = new LineEdit { Text = System.IO.Path.GetFileNameWithoutExtension(imageFile), SelectAllOnFocus = true, CustomMinimumSize = new Vector2(320, 0) };
+        box.AddChild(name);
+        dialog.AddChild(box);
+        dialog.RegisterTextEnter(name);
+        dialog.Confirmed += () =>
+        {
+            dialog.QueueFree();
+            if (_editor.OpenNew(name.Text, imageFile) is { } error) ShowError(error);
+        };
+        dialog.Canceled += dialog.QueueFree;
+        AddChild(dialog);
+        dialog.PopupCentered();
+        name.GrabFocus();
+    }
+
+    /// <summary>
+    /// Runs an action that leaves the map being edited. With unsaved edits, asks first: Save (then go on),
+    /// Discard (go on without saving) or Cancel (stay).
+    /// </summary>
+    public void GuardUnsaved(Action proceed)
+    {
+        if (!_editor.HasUnsavedChanges) { proceed(); return; }
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Unsaved changes",
+            DialogText = $"The map has unsaved changes. Save them first?",
+            OkButtonText = "Save",
+        };
+        dialog.AddButton("Discard", right: false, action: "discard");
+        dialog.Confirmed += () =>
+        {
+            dialog.QueueFree();
+            if (_editor.Save() is { } error) ShowError(error);
+            else proceed();
+        };
+        dialog.CustomAction += action =>
+        {
+            if (action != "discard") return;
+            dialog.QueueFree();
+            proceed();
+        };
+        dialog.Canceled += dialog.QueueFree;
+        AddChild(dialog);
+        dialog.PopupCentered();
+    }
+
+    private void ShowError(string message)
+    {
+        var dialog = new AcceptDialog { Title = "Map", DialogText = message };
+        dialog.Confirmed += dialog.QueueFree;
+        dialog.Canceled += dialog.QueueFree;
+        AddChild(dialog);
+        dialog.PopupCentered();
+    }
+
+    public void RequestQuit() => GuardUnsaved(() => GetTree().Quit());
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest) RequestQuit();
     }
 
     private void FillSwitchMenu()

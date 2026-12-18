@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 
 namespace Domain.Map;
@@ -114,12 +115,83 @@ public sealed class BattleMap
         return _states[cell.Col, cell.Row];
     }
 
+    /// <summary>Changes the ground in a cell (map editing). Returns true if it changed.</summary>
+    public bool SetState(HexCoord cell, CellState state)
+    {
+        RequireOnMap(cell);
+        if (_states[cell.Col, cell.Row] == state) return false;
+        _states[cell.Col, cell.Row] = state;
+        return true;
+    }
+
+    /// <summary>
+    /// The same map on a different grid: states carry over for cells that exist in both, new cells start
+    /// clear. Tokens and effects are not carried over (this is for editing).
+    /// </summary>
+    public BattleMap WithLayout(HexLayout layout) => FromStates(layout, _states);
+
+    internal CellState[,] CopyStates() => (CellState[,])_states.Clone();
+
+    internal BattleMap FromStates(HexLayout layout, CellState[,] states)
+    {
+        var map = new BattleMap(Name, layout, CellState.Clear, Image, ImageWidth, ImageHeight, FeetPerCell);
+        int cols = Math.Min(layout.Columns, states.GetLength(0)), rows = Math.Min(layout.Rows, states.GetLength(1));
+        for (int c = 0; c < cols; c++)
+            for (int r = 0; r < rows; r++)
+                map._states[c, r] = states[c, r];
+        return map;
+    }
+
     public IEnumerable<HexCoord> CellsWithState(CellState state) =>
         Layout.AllCells().Where(c => _states[c.Col, c.Row] == state);
 
     private void RequireOnMap(HexCoord cell)
     {
         if (!Layout.Contains(cell)) throw new MapException($"Cell {cell} is off the map.");
+    }
+
+    // ---- Saving ---------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The map file text (domain_rpg_map version 1), as <see cref="Load"/> reads it. Only cells that differ
+    /// from clear are listed, one per line. Tokens and effects are not part of the map file.
+    /// </summary>
+    public string ToJson()
+    {
+        static string Str(string? s) => JsonSerializer.Serialize(s ?? "");
+        static string Num(double d) => Math.Round(d, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        var stateNames = new[] { "clear", "challenging", "impassable" };
+        var sb = new StringBuilder();
+        sb.Append("{\n");
+        sb.Append($"  \"format\": \"{MapFile.ExpectedFormat}\",\n");
+        sb.Append($"  \"version\": {MapFile.SupportedVersion},\n");
+        sb.Append($"  \"name\": {Str(Name)},\n");
+        if (Image is not null) sb.Append($"  \"image\": {Str(Image)},\n");
+        if (ImageWidth > 0) sb.Append($"  \"image_size\": [{ImageWidth}, {ImageHeight}],\n");
+        sb.Append("  \"grid\": {\n");
+        sb.Append("    \"orientation\": \"pointy_top\",\n");
+        sb.Append("    \"offset_layout\": \"odd_rows_shifted_right\",\n");
+        sb.Append($"    \"hex_size_px\": {Num(Layout.Size)},\n");
+        sb.Append("    \"hex_size_note\": \"corner-to-centre radius in image pixels; a hex is sqrt(3)*size wide and 2*size tall, rows are 1.5*size apart\",\n");
+        sb.Append($"    \"origin_px\": [{Num(Layout.Origin.X)}, {Num(Layout.Origin.Y)}],\n");
+        sb.Append("    \"origin_note\": \"image pixel position of the centre of cell col 0, row 0\",\n");
+        sb.Append($"    \"columns\": {Layout.Columns},\n");
+        sb.Append($"    \"rows\": {Layout.Rows},\n");
+        sb.Append($"    \"feet_per_hex\": {Num(FeetPerCell)}\n");
+        sb.Append("  },\n");
+        sb.Append("  \"default_state\": \"clear\",\n");
+        sb.Append("  \"states\": [\"clear\", \"challenging\", \"impassable\"],\n");
+        var listed = Layout.AllCells().Where(c => _states[c.Col, c.Row] != CellState.Clear).ToList();
+        sb.Append("  \"cells\": [");
+        for (int i = 0; i < listed.Count; i++)
+        {
+            var c = listed[i];
+            sb.Append(i == 0 ? "\n" : ",\n");
+            sb.Append($"    {{\"col\": {c.Col}, \"row\": {c.Row}, \"state\": \"{stateNames[(int)_states[c.Col, c.Row]]}\"}}");
+        }
+        sb.Append(listed.Count > 0 ? "\n  ]\n" : "]\n");
+        sb.Append("}\n");
+        return sb.ToString();
     }
 
     // ---- Inhabitants --------------------------------------------------------------------------

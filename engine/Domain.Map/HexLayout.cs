@@ -26,6 +26,19 @@ public sealed class HexLayout
         Rows = rows;
     }
 
+    /// <summary>
+    /// A layout whose cell centres cover an image: as many columns and rows as have their centre inside it.
+    /// Used when the grid's size or offset is changed in the editor.
+    /// </summary>
+    public static HexLayout CoverImage(double size, PixelPoint origin, int imageWidth, int imageHeight)
+    {
+        if (size <= 0) throw new MapException("Hex size must be above 0.");
+        double w = Sqrt3 * size, rowSpacing = 1.5 * size;
+        int columns = Math.Max(1, (int)Math.Floor((imageWidth - origin.X) / w) + 1);
+        int rows = Math.Max(1, (int)Math.Floor((imageHeight - origin.Y) / rowSpacing) + 1);
+        return new HexLayout(size, origin, columns, rows);
+    }
+
     public double Size { get; }
     public PixelPoint Origin { get; }
     public int Columns { get; }
@@ -70,19 +83,8 @@ public sealed class HexLayout
     {
         double x = (p.X - Origin.X) / Size, y = (p.Y - Origin.Y) / Size;
         double q = Sqrt3 / 3 * x - y / 3, r = 2.0 / 3 * y;
-        var cell = HexCoord.FromAxial(CubeRound(q, r, out int rr), rr);
+        var cell = HexCoord.RoundAxial(q, r);
         return Contains(cell) ? cell : null;
-    }
-
-    private static int CubeRound(double q, double r, out int roundedR)
-    {
-        double s = -q - r;
-        double rq = Math.Round(q), rr = Math.Round(r), rs = Math.Round(s);
-        double dq = Math.Abs(rq - q), dr = Math.Abs(rr - r), ds = Math.Abs(rs - s);
-        if (dq > dr && dq > ds) rq = -rr - rs;
-        else if (dr > ds) rr = -rq - rs;
-        roundedR = (int)rr;
-        return (int)rq;
     }
 
     /// <summary>

@@ -31,6 +31,23 @@ Saved characters should record which rules version built them.
   included, can be brought to the view centre, but no further. Token placement and the
   sample "Embers" effect are demo data in `MapView` until there is a scenario file.
 
+## Map editor (2026-12-18)
+- Map > Edit Map edits the current map; Map > New Map picks an image anywhere on disk and names the map.
+- Paint: left drag paints the active state (buttons on the panel, or keys 1 clear, 2 challenging, 3 impassable);
+  Ctrl + left drag erases to clear. One finger paints on a touch screen; a second finger turns it into a pinch
+  and takes the stroke back. Navigation is unchanged.
+- Overlays: gray impassable, brown-orange challenging, none for clear. Always on in the editor; View > Terrain
+  toggles them in play.
+- Grid: hex size and offset sliders. Auto-read: a brightness threshold (0 = off) marks darker cells impassable
+  and the rest clear, never deciding challenging; borderline cells (within 4 points) are outlined in yellow.
+- Choice made: cells painted by hand in this editing session are never changed by auto-read, and neither are
+  challenging cells. Moving the grid re-reads with the current threshold.
+- Every slider has a number box that can be typed into.
+- Undo: Ctrl+Z, 3 steps by default (Steps kept on the panel, saved in settings). One stroke, or one slider drag,
+  is one step.
+- Save (Ctrl+S) writes data/maps/<name>.map.json; Done leaves. Leaving, switching maps, starting a new map or
+  quitting with unsaved changes asks: Save, Discard or Cancel.
+
 ## To do
 - Dice log as a floating panel in the lower right that minimizes to a dice icon (done 2026-12-18; history is
   kept while minimized).
@@ -38,7 +55,9 @@ Saved characters should record which rules version built them.
   Map (switch map; edit and new map are placeholders until the editor), View (fit, terrain, grid, dice log,
   auto-hide). Maybe later: a setting to move the bar to the top.
 - File > Save/Load Map State: save and load token positions, effects and the like.
-- Map > Edit Map and New Map: the map editor.
+- Map editor, first pass (done 2026-12-18). Not in it yet: bigger brushes; editing tokens or effects; renaming a
+  map; deleting maps. New map images are copied into data/maps on first save and load from disk until the Godot
+  editor imports them. Saving writes into the project folder (fine for the test bed, not for an exported game).
 - Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.
 - When the log is minimized, the icon shows an indicator when a new entry matches the notification settings.
 

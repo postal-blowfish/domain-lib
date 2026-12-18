@@ -14,7 +14,8 @@ namespace DomainLib.Map;
 /// arrow keys (unless typing in the log), or a one-finger drag starting on an empty cell.</item>
 /// <item>Zoom: mouse wheel or trackpad pinch around the cursor, two-finger pinch around the fingers.</item>
 /// </list>
-/// The left button is kept free for tokens. The map isn't held to the screen edges: any point of it, edges
+/// The left button is kept free for tokens in play; in edit mode a left drag paints (see <see cref="EditMode"/>).
+/// A subtle highlight marks the cell under the cursor. The map isn't held to the screen edges: any point of it, edges
 /// included, can be brought to the centre of the view, but no further, so the map can't be lost.
 /// The map data itself (states, inhabitants, effects) lives in <see cref="BattleMap"/>.
 /// </summary>
@@ -44,6 +45,11 @@ public partial class MapView : Control
     private HexGridLayer _grid = null!;
     private Node2D _tokens = null!;
     private Label _status = null!;
+    private CursorLayer _cursor = null!;
+    private bool _terrainWanted = true;
+    private bool _editMode;
+    private bool _painting;
+    private HexCoord? _lastPaintCell;
 
     private BattleMap? _map;
     private bool _mouseDragging;
@@ -64,6 +70,7 @@ public partial class MapView : Control
         _grid = GetNode<HexGridLayer>("Viewport/World/Grid");
         _tokens = GetNode<Node2D>("Viewport/World/Tokens");
         _status = GetNode<Label>("Viewport/Status");
+        _cursor = GetNode<CursorLayer>("Viewport/World/Cursor");
 
         var viewport = GetNode<Control>("Viewport");
         viewport.GuiInput += OnViewportInput;
@@ -79,7 +86,80 @@ public partial class MapView : Control
     public string? CurrentPath { get; private set; }
 
     public bool GridVisible { get => _grid.Visible; set => _grid.Visible = value; }
-    public bool TerrainVisible { get => _terrain.Visible; set => _terrain.Visible = value; }
+    /// <summary>The View menu's choice for the cell overlays. They always show in edit mode.</summary>
+    public bool TerrainVisible
+    {
+        get => _terrainWanted;
+        set { _terrainWanted = value; _terrain.Visible = value || _editMode; }
+    }
+
+    // ---- Edit mode ----------------------------------------------------------------------------
+
+    /// <summary>Paint strokes in edit mode: started (true = erase, from Ctrl), each cell crossed, ended.</summary>
+    public event Action<bool>? StrokeStarted;
+    public event Action<HexCoord>? StrokeCell;
+    public event Action? StrokeEnded;
+    /// <summary>The stroke is taken back (a one-finger stroke became a two-finger pinch).</summary>
+    public event Action? StrokeCancelled;
+
+    /// <summary>
+    /// In edit mode tokens are hidden, overlays always show, and the left button (or one finger) paints.
+    /// Panning and zooming work as in play.
+    /// </summary>
+    public bool EditMode
+    {
+        get => _editMode;
+        set
+        {
+            _editMode = value;
+            _tokens.Visible = !value;
+            _terrain.Visible = _terrainWanted || value;
+            if (!value) EndStroke();
+        }
+    }
+
+    public Texture2D? BackgroundTexture => _background.Texture;
+
+    /// <summary>Shows a map being edited: new grid and overlays, same background, view left where it is.</summary>
+    public void ShowWorkingMap(BattleMap map, IReadOnlyCollection<HexCoord>? borderline = null, Texture2D? background = null)
+    {
+        bool newGrid = _map is null || _map.Layout != map.Layout;
+        if (background is not null) _background.Texture = background;
+        _map = map;
+        _terrain.SetMap(map, borderline);
+        if (newGrid) _grid.SetLayout(map.Layout);
+        foreach (var child in _tokens.GetChildren()) child.QueueFree();
+        if (background is not null) { _fitted = false; FitToView(); }
+    }
+
+    private void StartStroke(Vector2 screenPoint, bool erase)
+    {
+        _painting = true;
+        _lastPaintCell = null;
+        StrokeStarted?.Invoke(erase);
+        PaintAt(screenPoint);
+    }
+
+    private void PaintAt(Vector2 screenPoint)
+    {
+        if (!_painting || _map is null) return;
+        var local = (screenPoint - _world.Position) / _world.Scale.X;
+        if (_map.Layout.CellAt(new PixelPoint(local.X, local.Y)) is not { } cell) { _lastPaintCell = null; return; }
+        if (cell == _lastPaintCell) return;
+        // A fast drag can skip cells between two mouse events; fill in the straight line between them.
+        var cells = _lastPaintCell is { } last ? last.LineTo(cell).Skip(1) : [cell];
+        foreach (var c in cells)
+            if (_map.Layout.Contains(c)) StrokeCell?.Invoke(c);
+        _lastPaintCell = cell;
+    }
+
+    private void EndStroke()
+    {
+        if (!_painting) return;
+        _painting = false;
+        _lastPaintCell = null;
+        StrokeEnded?.Invoke();
+    }
 
     /// <summary>Map files (res:// paths) in the maps folder, sorted by name.</summary>
     public static List<string> AvailableMaps()
@@ -119,11 +199,7 @@ public partial class MapView : Control
     {
         Texture2D? texture = null;
         if (map.Image is { } image)
-        {
-            string folder = path[..(path.LastIndexOf('/') + 1)];
-            texture = GD.Load<Texture2D>(folder + image)
-                ?? throw new MapException($"Can't load map image {folder + image}.");
-        }
+            texture = LoadImage(path[..(path.LastIndexOf('/') + 1)] + image);
         _background.Texture = texture;
         _terrain.SetMap(map);
         _grid.SetLayout(map.Layout);
@@ -136,6 +212,18 @@ public partial class MapView : Control
         _status.Text = map.Name;
         _fitted = false;
         FitToView();
+    }
+
+    /// <summary>
+    /// Loads a map image. Images Godot has imported load as resources; a new map's image, just copied in by
+    /// the editor, isn't imported until the Godot editor next opens the project, so it is read from disk.
+    /// </summary>
+    public static Texture2D LoadImage(string resPath)
+    {
+        if (ResourceLoader.Exists(resPath) && GD.Load<Texture2D>(resPath) is { } imported) return imported;
+        var image = Image.LoadFromFile(ProjectSettings.GlobalizePath(resPath));
+        if (image is null || image.IsEmpty()) throw new MapException($"Can't load map image {resPath}.");
+        return ImageTexture.CreateFromImage(image);
     }
 
     private void AddDemoSetup(BattleMap map)
@@ -179,6 +267,8 @@ public partial class MapView : Control
         zoom = Mathf.Clamp(zoom, _minZoom, MaxZoom);
         _world.Scale = Vector2.One * zoom;
         _grid.LineWidth = GridLinePixels / zoom;
+        _terrain.LineWidth = 3f / zoom;
+        _cursor.LineWidth = GridLinePixels / zoom;
     }
 
     private void ZoomAround(Vector2 screenPoint, float factor)
@@ -245,8 +335,14 @@ public partial class MapView : Control
                 if (button.Pressed) GetViewport().GuiReleaseFocus();
                 _mouseDragging = button.Pressed && IsEmptyAt(button.Position);
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }:
-                GetViewport().GuiReleaseFocus();
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } left:
+                if (left.Pressed) GetViewport().GuiReleaseFocus();
+                // Touch screens also send an emulated left button; touches are handled below instead.
+                if (_editMode && left.Device != -1)
+                {
+                    if (left.Pressed) StartStroke(left.Position, left.CtrlPressed);
+                    else EndStroke();
+                }
                 break;
             case InputEventMagnifyGesture magnify:
                 ZoomAround(magnify.Position, magnify.Factor);
@@ -256,6 +352,7 @@ public partial class MapView : Control
                 break;
             case InputEventMouseMotion motion:
                 if (_mouseDragging || motion.ShiftPressed) PanBy(motion.Relative);
+                else if (_painting && motion.Device != -1) PaintAt(motion.Position);
                 ShowHover(motion.Position);
                 break;
             case InputEventScreenTouch touch:
@@ -273,8 +370,12 @@ public partial class MapView : Control
     {
         if (touch.Pressed) _touches[touch.Index] = touch.Position;
         else _touches.Remove(touch.Index);
-        // A lone finger pans only if it went down on empty map; with two fingers it's a pinch.
-        _touchPanning = _touches.Count == 1 && touch.Pressed && IsEmptyAt(touch.Position);
+        // A lone finger pans only if it went down on empty map (in edit mode it paints instead); with two
+        // fingers it's a pinch, which also ends any stroke.
+        _touchPanning = !_editMode && _touches.Count == 1 && touch.Pressed && IsEmptyAt(touch.Position);
+        if (_editMode && _touches.Count == 1 && touch.Pressed) StartStroke(touch.Position, erase: false);
+        else if (_painting && _touches.Count > 1) { _painting = false; _lastPaintCell = null; StrokeCancelled?.Invoke(); }
+        else if (_painting && !touch.Pressed) EndStroke();
         AcceptEvent();
     }
 
@@ -284,6 +385,7 @@ public partial class MapView : Control
         if (_touches.Count == 1)
         {
             if (_touchPanning) PanBy(drag.Relative);
+            else if (_painting) PaintAt(drag.Position);
         }
         else if (_touches.Count == 2)
         {
@@ -307,5 +409,6 @@ public partial class MapView : Control
             cell = _map.Layout.CellAt(new PixelPoint(local.X, local.Y));
         }
         _status.Text = cell is { } c ? _map.Describe(c) : _map.Name;
+        _cursor.Show(_map, cell);
     }
 }
