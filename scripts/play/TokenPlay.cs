@@ -66,7 +66,7 @@ public partial class TokenPlay : PanelContainer
         row.AddChild(new VSeparator());
 
         // Action categories. Only Move works for now.
-        _moveButton = ActionButton("Move", "Show where this token can go; click a shaded cell to move there", enabled: true);
+        _moveButton = ActionButton("Move", "Show where this token can go; click a shaded cell to move there.\nClear ground costs 1 per cell, challenging ground 1.5 (2, then 1, alternating), impassable blocks.", enabled: true);
         _moveButton.ToggleMode = true;
         _moveButton.ButtonPressed = true;
         _moveButton.Toggled += on => { _moveMode = on; ShowReach(); };

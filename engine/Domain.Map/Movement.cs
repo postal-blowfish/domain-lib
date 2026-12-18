@@ -39,8 +39,9 @@ public sealed class Reach
 /// <list type="bullet">
 /// <item>impassable cells can't be entered;</item>
 /// <item>cells holding another token can't be entered (no moving through or onto them, for now);</item>
-/// <item>challenging cells alternate within a turn: the 1st one entered costs 2, the 2nd costs 1, the 3rd
-/// costs 2, and so on. The count carries over between moves in the same turn.</item>
+/// <item>challenging cells cost 1.5 each. In whole points that alternates within a turn: the 1st one entered
+/// costs 2, the 2nd costs 1, the 3rd costs 2, and so on. The count carries over between moves in the same
+/// turn.</item>
 /// </list>
 /// Movement spent and the challenging count reset with <see cref="NewRound"/> (there is no turn tracker yet).
 /// </summary>

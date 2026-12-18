@@ -55,8 +55,10 @@ Saved characters should record which rules version built them.
   action), Skills and Powers (placeholders), four hot bar slots (placeholders) and New Round.
 - Reach: blue cells are within the token's movement, violet ones need double movement. Hovering a cell in
   reach shows the path and its cost; clicking it walks the token there and notes the move in the log.
-- Costs: 1 per cell; impassable blocks; challenging alternates within a turn (1st one entered costs 2, 2nd
-  costs 1, 3rd costs 2...), carrying over between moves in the same turn.
+- Costs: 1 per cell; impassable blocks; challenging costs 1.5 per cell. In whole points that alternates
+  within a turn (1st one entered costs 2, 2nd costs 1, 3rd costs 2...), carrying over between moves in the
+  same turn.
+- Guideline: hovering a cell in reach draws a line from the token through the centres of the path's cells.
 - Choices made: cells holding another token can't be entered or passed through. With no turn tracker yet,
   New Round resets everyone's movement and challenging count. Movement values are arbitrary demo numbers
   (knight 5, cleric 5, mage 6, rogue 7, beast 8, demon 6).
