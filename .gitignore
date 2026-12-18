@@ -1,0 +1,7 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+# Mono/C# build output
+.mono/
+data_*/
+mono_crash.*.json
