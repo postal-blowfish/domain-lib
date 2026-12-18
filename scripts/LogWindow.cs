@@ -58,11 +58,18 @@ public partial class LogWindow : Control
         GetNode<Button>("Margin/VBox/TopBar/SettingsButton").Pressed += () => _settingsDialog.PopupCentered();
         _settingsDialog.VisibilityChanged += () => { if (!_settingsDialog.Visible) _input.GrabFocus(); };
         _input.TextSubmitted += OnSubmitted;
+        GetNode<Button>("Margin/VBox/TopBar/MinimizeButton").Pressed += () => MinimizeRequested?.Invoke();
 
         Write("Type a roll such as 2d20+TAL | 34 or 2d20+TAL | 1d20+DEF, or a command.", InfoColor);
         Write(CommandHelp, InfoColor);
         _input.GrabFocus();
     }
+
+    /// <summary>Raised by the minimize button; whoever hosts the log decides how to hide it.</summary>
+    public event Action? MinimizeRequested;
+
+    /// <summary>Puts the cursor in the roll box.</summary>
+    public void FocusInput() => _input.GrabFocus();
 
     private static void SetupOption<T>(OptionButton option, T current, params string[] labels) where T : Enum
     {

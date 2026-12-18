@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- A d20 seen face-on: hexagon outline with the inner triangle. -->
+  <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="#2b2f3a" stroke="#e8e2d0" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="24,12 35,31 13,31" fill="none" stroke="#e8e2d0" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24,3 L24,12 M42,13.5 L35,31 M6,13.5 L13,31 M24,45 L35,31 M24,45 L13,31 M42,34.5 L35,31 M6,34.5 L13,31" stroke="#e8e2d0" stroke-width="1.5" opacity="0.6"/>
+</svg>

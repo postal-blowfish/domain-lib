@@ -30,6 +30,12 @@ Saved characters should record which rules version built them.
   included, can be brought to the view centre, but no further. Token placement and the
   sample "Embers" effect are demo data in `MapView` until there is a scenario file.
 
+## To do
+- Dice log as a floating panel in the lower right that minimizes to a dice icon (done 2026-12-18; history is
+  kept while minimized).
+- Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.
+- When the log is minimized, the icon shows an indicator when a new entry matches the notification settings.
+
 ## Workflow
 domain-lib is the test bed; port to a library after testing.
 
