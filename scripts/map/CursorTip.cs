@@ -32,21 +32,15 @@ public partial class CursorTip : PanelContainer
         AddChild(_lines);
     }
 
-    /// <summary>Shows the readout: a heading in the given colour, then plain detail lines.</summary>
+    /// <summary>
+    /// Shows the readout: a heading in the given colour, then detail lines. Lines may hold icon markers
+    /// ({move}, {double}); see <see cref="IconText"/>.
+    /// </summary>
     public void ShowText(string heading, Color headingColor, IEnumerable<string> details)
     {
         foreach (var child in _lines.GetChildren()) { _lines.RemoveChild(child); child.QueueFree(); }
-        var head = new Label { Text = heading, MouseFilter = MouseFilterEnum.Ignore };
-        head.AddThemeColorOverride("font_color", headingColor);
-        head.AddThemeFontSizeOverride("font_size", 15);
-        _lines.AddChild(head);
-        foreach (var line in details)
-        {
-            var l = new Label { Text = line, MouseFilter = MouseFilterEnum.Ignore };
-            l.AddThemeColorOverride("font_color", DetailColor);
-            l.AddThemeFontSizeOverride("font_size", 13);
-            _lines.AddChild(l);
-        }
+        _lines.AddChild(IconText.Line(heading, headingColor, 15));
+        foreach (var line in details) _lines.AddChild(IconText.Line(line, DetailColor, 13));
         ResetSize();
         Visible = true;
         Follow();
@@ -57,7 +51,7 @@ public partial class CursorTip : PanelContainer
     public IEnumerable<string> Lines()
     {
         foreach (var child in _lines.GetChildren())
-            if (child is Label l && !l.IsQueuedForDeletion()) yield return l.Text;
+            if (!child.IsQueuedForDeletion() && child.HasMeta("text")) yield return (string)child.GetMeta("text");
     }
 
     public override void _Process(double delta)

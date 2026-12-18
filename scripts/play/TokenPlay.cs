@@ -32,7 +32,8 @@ public partial class TokenPlay : PanelContainer
     private ShaderMaterial _glow = null!;
 
     private Label _name = null!;
-    private Label _moveInfo = null!;
+    private HBoxContainer _moveInfo = null!;
+    private static readonly Color InfoColor = new(0.75f, 0.78f, 0.85f);
     private Button _moveButton = null!;
 
     public string? Selected => _selected;
@@ -60,9 +61,7 @@ public partial class TokenPlay : PanelContainer
         var who = new VBoxContainer { CustomMinimumSize = new Vector2(150, 0) };
         _name = new Label();
         _name.AddThemeFontSizeOverride("font_size", 17);
-        _moveInfo = new Label();
-        _moveInfo.AddThemeFontSizeOverride("font_size", 13);
-        _moveInfo.AddThemeColorOverride("font_color", new Color(0.75f, 0.78f, 0.85f));
+        _moveInfo = new HBoxContainer { TooltipText = "Movement left of the token's movement, and double movement left" };
         who.AddChild(_name);
         who.AddChild(_moveInfo);
         row.AddChild(who);
@@ -132,7 +131,7 @@ public partial class TokenPlay : PanelContainer
         var moves = _view.Movement;
         _name.Text = Pretty(_selected);
         int speed = moves.Speed(_selected), spent = moves.Spent(_selected);
-        _moveInfo.Text = $"Movement {Math.Max(0, speed - spent)} of {speed} left, double {Math.Max(0, 2 * speed - spent)}";
+        IconText.Set(_moveInfo, $"{{move}} {Math.Max(0, speed - spent)} of {speed}   {{double}} {Math.Max(0, 2 * speed - spent)}", InfoColor, 13);
     }
 
     private static string Pretty(string id) =>
@@ -202,12 +201,12 @@ public partial class TokenPlay : PanelContainer
         }
         string who = Pretty(_selected);
         int moveLeft = _reach.MoveBudget, dashLeft = _reach.DashBudget;
-        string budgets = $"Movement left: {moveLeft} of {_view.Movement.Speed(_selected)}, double movement left: {dashLeft}";
+        string budgets = $"Left: {{move}} {moveLeft} of {_view.Movement.Speed(_selected)}   {{double}} {dashLeft}";
 
         if (c == _reach.From)
         {
             _view.SelectionOverlay.ShowPath(null, null, null);
-            tip.ShowText($"Planning movement: {who}", Colors.White, [budgets, "Point at a cell to plan a path."]);
+            tip.ShowText($"{{move}} Planning: {who}", Colors.White, [budgets, "Point at a cell to plan a path."]);
             return;
         }
         if (_reach.Cells.TryGetValue(c, out var r))
@@ -218,10 +217,10 @@ public partial class TokenPlay : PanelContainer
             _view.SetStatus($"{map.Describe(c)}  |  move cost {r.Cost} ({(inMove ? "within movement" : "double movement")})");
             var lines = new List<string> { PathLine(map, r), budgets };
             lines.Add(inMove
-                ? $"After this move: {moveLeft - r.Cost} movement left"
-                : $"Uses double movement: {r.Cost - moveLeft} past movement, {dashLeft - r.Cost} double left after");
+                ? $"After: {{move}} {moveLeft - r.Cost} left"
+                : $"Uses {{double}}: {r.Cost - moveLeft} past {{move}}, {{double}} {dashLeft - r.Cost} left after");
             lines.Add("Click to move.");
-            tip.ShowText(inMove ? $"Planning movement: {who}" : $"Planning movement: {who} (double movement)", color, lines);
+            tip.ShowText(inMove ? $"{{move}} Planning: {who}" : $"{{double}} Planning: {who}", color, lines);
             return;
         }
         if (_allPaths?.TryGetValue(c, out var far) == true)
@@ -229,8 +228,8 @@ public partial class TokenPlay : PanelContainer
             // Out of reach this turn: show the way it would take, in red.
             _view.SelectionOverlay.ShowPath(map, _reach.From, far.Path, SelectionLayer.OutOfReachColor);
             _view.SetStatus($"{map.Describe(c)}  |  out of reach: costs {far.Cost}, {dashLeft} left with double movement");
-            tip.ShowText($"Planning movement: {who} (out of reach)", SelectionLayer.OutOfReachColor,
-                [PathLine(map, far), budgets, $"{far.Cost - dashLeft} more than double movement allows this turn"]);
+            tip.ShowText($"{{move}} Planning: {who} (out of reach)", SelectionLayer.OutOfReachColor,
+                [PathLine(map, far), budgets, $"{far.Cost - dashLeft} more than {{double}} allows this turn"]);
             return;
         }
         // No way there at all (impassable, occupied or walled off): a straight red line.
@@ -239,7 +238,7 @@ public partial class TokenPlay : PanelContainer
         string why = map.StateOf(c) == CellState.Impassable ? "Impassable"
             : map.InhabitantsOf(c) is { Count: > 0 } there ? $"Occupied by {string.Join(", ", there.Select(Pretty))}"
             : "No way through";
-        tip.ShowText($"Planning movement: {who} (can't get there)", SelectionLayer.OutOfReachColor, [why, budgets]);
+        tip.ShowText($"{{move}} Planning: {who} (can't get there)", SelectionLayer.OutOfReachColor, [why, budgets]);
     }
 
     private static string PathLine(BattleMap map, ReachCell r)
@@ -247,7 +246,7 @@ public partial class TokenPlay : PanelContainer
         int challenging = r.Path.Count(p => map.StateOf(p) == CellState.Challenging);
         string cells = r.Path.Count == 1 ? "1 cell" : $"{r.Path.Count} cells";
         string rough = challenging == 0 ? "" : $", {challenging} challenging";
-        return $"Path: {cells}{rough}, costs {r.Cost} movement";
+        return $"Path: {cells}{rough}, costs {{move}} {r.Cost}";
     }
 
     public void NewRound()
