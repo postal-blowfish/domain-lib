@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <RootNamespace>DomainLib</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- engine/ and tests/ are separate projects; keep their sources out of the Godot assembly. -->
+    <Compile Remove="engine/**" />
+    <Compile Remove="tests/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="engine/Domain.Dice/Domain.Dice.csproj" />
+  </ItemGroup>
+</Project>

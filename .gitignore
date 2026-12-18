@@ -5,3 +5,10 @@
 .mono/
 data_*/
 mono_crash.*.json
+
+# .NET build output and IDE files
+bin/
+obj/
+.vs/
+*.user
+TestResults/
