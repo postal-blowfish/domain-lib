@@ -1,0 +1,26 @@
+{
+  "name": "Sample Character",
+  "rules": { "id": "domain-core", "version": "0.1.0" },
+  "level": 1,
+  "species": {
+    "name": "Placeholder Species",
+    "poolBase": { "Stamina": 12, "Mana": 12, "Faith": 12 },
+    "trackBase": { "Vitality": 3, "Clarity": 3, "Sanity": 3 }
+  },
+  "domains": { "Body": 3, "Mind": 2, "Ego": 1 },
+  "attributes": {
+    "Physique": 4, "Talent": 3,
+    "Logic": 4, "Attention": 2,
+    "Empathy": 3, "Cunning": 3
+  },
+  "skills": [],
+  "current": {
+    "Stamina": 16, "Mana": 15, "Faith": 14,
+    "Vitality": 6, "Clarity": 5, "Sanity": 4
+  },
+  "modifiers": [],
+  "classes": [],
+  "conditions": [],
+  "features": [],
+  "racialFeatures": []
+}

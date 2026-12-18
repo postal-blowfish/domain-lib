@@ -17,7 +17,9 @@ public partial class LogWindow : Control
     private static readonly Color InfoColor = new(0.6f, 0.8f, 1f);
     private static readonly Color ErrorColor = new(1f, 0.4f, 0.4f);
 
-    private const string CommandHelp = "Commands: /set SYMBOL value, /stats, /clear, /mode simple|full, /seed N";
+    private const string CommandHelp =
+        "Commands: /set SYMBOL value, /stats, /clear, /mode simple|full, /seed N, " +
+        "/sheet, /level N, /dmg POOL|TRACK amount, /odds ATTRIBUTE RANK [bonus]";
 
     private RichTextLabel _log = null!;
     private LineEdit _input = null!;
@@ -41,6 +43,7 @@ public partial class LogWindow : Control
 
         _settings = AppSettings.Load();
         _engine = new DiceEngine(_roller, _settings.ToDiceSettings());
+        LoadRulesAndCharacter();
 
         SetupOption(_outputOption, _settings.Output, "Simple", "Full");
         SetupOption(_divisionOption, _settings.Division, "Truncate (round down)", "Round (.5 up)");
@@ -91,7 +94,7 @@ public partial class LogWindow : Control
             else
                 Roll(text);
         }
-        catch (DiceException ex)
+        catch (Exception ex) when (ex is DiceException or Domain.Rules.RulesException)
         {
             Write(ex.Message, ErrorColor);
         }
@@ -151,8 +154,17 @@ public partial class LogWindow : Control
                 break;
 
             default:
+                if (RunCharacterCommand(command, args))
+                    break;
                 throw new DiceException($"Unknown command '{parts[0]}'. {CommandHelp}");
         }
+    }
+
+    private void WriteMono(string text, Color color)
+    {
+        _log.PushMono();
+        Write(text, color);
+        _log.Pop();
     }
 
     private void Write(string text, Color color)

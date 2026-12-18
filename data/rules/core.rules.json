@@ -1,0 +1,70 @@
+{
+  // Domain RPG core rules pack. Every number here is PROVISIONAL and expected to be tuned.
+  // Formulas use names, numbers, + - * and parentheses only (no dice, no division).
+  "id": "domain-core",
+  "version": "0.1.0",
+  "status": "provisional",
+  "source": "Domain RPG - Redesign Decisions (2026-12-04), with pool and recharge formulas revised 2026-12-18",
+
+  "dice": { "count": 2, "faces": 20 },
+
+  "domains": [
+    { "name": "Body", "attributes": ["Physique", "Talent"],    "pool": "Stamina", "track": "Vitality", "resilienceSkill": "Endurance" },
+    { "name": "Mind", "attributes": ["Logic", "Attention"],    "pool": "Mana",    "track": "Clarity",  "resilienceSkill": "Focus" },
+    { "name": "Ego",  "attributes": ["Empathy", "Cunning"],    "pool": "Faith",   "track": "Sanity",   "resilienceSkill": "Resolve" }
+  ],
+
+  "skillRanks": [
+    { "rank": 0, "name": "Untrained" },
+    { "rank": 1, "name": "Competent" },
+    { "rank": 2, "name": "Expert" },
+    { "rank": 3, "name": "Master" },
+    { "rank": 4, "name": "Epic" }
+  ],
+
+  // Steps of 4 up to Epic, then about 6.
+  "rungs": [
+    { "name": "Untrained",    "target": 18, "kind": "No rank" },
+    { "name": "Competent",    "target": 22, "kind": "Skill rank" },
+    { "name": "Expert",       "target": 26, "kind": "Skill rank" },
+    { "name": "Master",       "target": 30, "kind": "Skill rank" },
+    { "name": "Epic",         "target": 34, "kind": "Skill rank (perk unlock)" },
+    { "name": "Legend",       "target": 40, "kind": "Beyond rank" },
+    { "name": "Mythic",       "target": 46, "kind": "Beyond rank" },
+    { "name": "Transcendent", "target": 52, "kind": "Beyond rank" },
+    { "name": "Godlike",      "target": 58, "kind": "Beyond rank" }
+  ],
+
+  // Tier = how many of these levels have been reached: 1-10 tier 1, 11-20 tier 2, ... 41-50 tier 5.
+  "levels": { "min": 1, "max": 50, "tierStartLevels": [1, 11, 21, 31, 41] },
+
+  "formulas": {
+    // Untrained (rank 0) still adds the attribute once; each rank adds it again.
+    "rollBonus": "ATTRIBUTE * (1 + RANK)",
+    // SPECIES_BASE is a placeholder per species (about 12-24). BONUS = sum of modifiers on "<Pool>.max" (e.g. class).
+    "poolMax": "SPECIES_BASE + TIER * DOMAIN + LEVEL + BONUS",
+    // BONUS = sum of modifiers on "<Pool>.recharge" (racial and class bonuses). The resilience skill rank is not part of it.
+    "recharge": "(DOMAIN + BONUS) * TIER",
+    // SPECIES_BASE is the species' track base. BONUS = sum of modifiers on "<Track>.max" (perks, equipment, magic).
+    "trackMax": "SPECIES_BASE + DOMAIN + BONUS"
+  },
+
+  "outcomes": {
+    "messyMargin": 3,
+    "expertMargin": 10,
+    "superMinFace": 20
+  },
+
+  "damage": { "breakthroughTrackDamage": 1 },
+
+  "characterCreation": {
+    "domainStart": 1,
+    "domainPoints": 3,
+    // One more domain point on the first level of tiers 2-5, and one halfway through the last tier (46 is a guess at "halfway").
+    "bonusDomainPointLevels": [11, 21, 31, 41, 46],
+    "attributeStart": 1,
+    "attributePoolBase": 3,
+    "attributeDoubleCostAbove": 3,
+    "attributeMax": 6
+  }
+}
