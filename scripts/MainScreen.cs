@@ -23,6 +23,7 @@ public partial class MainScreen : Control
     private LogWindow _log = null!;
     private Button _icon = null!;
     private MenuDock _dock = null!;
+    private Control _edge = null!;
     private PopupMenu _viewMenu = null!;
     private PopupMenu _switchMenu = null!;
     private readonly List<string> _mapPaths = new();
@@ -41,7 +42,8 @@ public partial class MainScreen : Control
         _log.MinimizeRequested += Minimize;
         _icon.Pressed += Restore;
         _icon.Visible = !_log.Visible;
-        GetNode<Control>("MenuEdge").GuiInput += OnEdgeInput;
+        _edge = GetNode<Control>("MenuEdge");
+        _edge.GuiInput += OnEdgeInput;
 
         BuildFileMenu(GetNode<PopupMenu>("MenuDock/Menus/File"));
         BuildMapMenu(GetNode<PopupMenu>("MenuDock/Menus/Map"));
@@ -69,6 +71,9 @@ public partial class MainScreen : Control
         _log.OffsetTop = bottom - _logHeight;
         _icon.OffsetBottom = bottom;
         _icon.OffsetTop = bottom - _iconHeight;
+
+        // The edge hint shows only while the bar is tucked away, fading out as it rolls in.
+        _edge.Modulate = new Color(1, 1, 1, 1 - _dock.Shown);
     }
 
     // ---- Dice log -----------------------------------------------------------------------------
@@ -176,7 +181,7 @@ public partial class MainScreen : Control
             case ViewItem.DiceLog: SetLogOpen(!LogOpen); break;
             case ViewItem.AutoHide:
                 _dock.AutoHide = Toggle(menu, item);
-                GetNode<Control>("MenuEdge").Visible = _dock.AutoHide;
+                _edge.Visible = _dock.AutoHide;
                 break;
         }
     }

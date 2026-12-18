@@ -15,7 +15,7 @@ public partial class MenuDock : PanelContainer
     [Export] public float HideDelay = 0.6f;
     [Export] public float SlideTime = 0.15f;
     /// <summary>How close to the bottom edge, in pixels, the cursor must be to count as "at the edge".</summary>
-    [Export] public float EdgeSize = 4f;
+    [Export] public float EdgeSize = 10f;   // matches the edge hint strip in main.tscn
 
     private bool _autoHide = true;
     private bool _wantShown;

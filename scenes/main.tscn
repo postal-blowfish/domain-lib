@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainScreen.cs" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/map_view.tscn" id="2_map"]
 [ext_resource type="PackedScene" path="res://scenes/log_window.tscn" id="3_log"]
 [ext_resource type="Texture2D" path="res://icons/dice_log.svg" id="4_icon"]
 [ext_resource type="Script" path="res://scripts/MenuDock.cs" id="5_dock"]
+[ext_resource type="Script" path="res://scripts/MenuEdgeHint.cs" id="6_edge"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock"]
 content_margin_left = 6.0
@@ -71,6 +72,7 @@ anchor_bottom = 1.0
 offset_top = -10.0
 grow_horizontal = 2
 grow_vertical = 0
+script = ExtResource("6_edge")
 
 [node name="MenuDock" type="PanelContainer" parent="."]
 layout_mode = 0
