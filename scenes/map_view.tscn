@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/MapView.cs" id="1_view"]
 [ext_resource type="Script" path="res://scripts/map/TerrainLayer.cs" id="2_terrain"]
@@ -9,6 +9,17 @@
 shader = ExtResource("4_shader")
 shader_parameter/opacity = 0.8
 shader_parameter/push = 0.45
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.08, 0.09, 0.11, 0.72)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="MapView" type="VBoxContainer"]
 anchors_preset = 15
@@ -48,28 +59,12 @@ script = ExtResource("3_grid")
 
 [node name="Tokens" type="Node2D" parent="Viewport/World"]
 
-[node name="Bar" type="HBoxContainer" parent="."]
-layout_mode = 2
-
-[node name="Status" type="Label" parent="Bar"]
-layout_mode = 2
-size_flags_horizontal = 3
-clip_text = true
+[node name="Status" type="Label" parent="Viewport"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 60.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_status")
 text = "Loading map..."
-
-[node name="ShowTerrain" type="CheckBox" parent="Bar"]
-layout_mode = 2
-focus_mode = 0
-button_pressed = true
-text = "Terrain"
-
-[node name="ShowGrid" type="CheckBox" parent="Bar"]
-layout_mode = 2
-focus_mode = 0
-button_pressed = true
-text = "Grid"
-
-[node name="Fit" type="Button" parent="Bar"]
-layout_mode = 2
-focus_mode = 0
-text = "Fit"

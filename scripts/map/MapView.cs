@@ -20,14 +20,14 @@ namespace DomainLib.Map;
 /// </summary>
 public partial class MapView : Control
 {
-    private const string MapPath = "res://data/maps/arena_floor.map.json";
+    public const string DefaultMapPath = "res://data/maps/arena_floor.map.json";
     private const string TokenFolder = "res://data/tokens/";
     private const float MaxZoom = 4f;
     private const float ZoomStep = 1.15f;
     private const float GridLinePixels = 1.5f;
     private const float KeyPanSpeed = 700f;   // screen pixels per second
 
-    // Demo setup until there is a scenario file: who stands where, and one area effect.
+    // Demo setup for the arena until there is a scenario file: who stands where, and one area effect.
     private static readonly (string Id, string Image, int Col, int Row)[] DemoTokens =
     [
         ("knight", "token_knight.png", 11, 20),
@@ -63,42 +63,83 @@ public partial class MapView : Control
         _terrain = GetNode<TerrainLayer>("Viewport/World/Terrain");
         _grid = GetNode<HexGridLayer>("Viewport/World/Grid");
         _tokens = GetNode<Node2D>("Viewport/World/Tokens");
-        _status = GetNode<Label>("Bar/Status");
+        _status = GetNode<Label>("Viewport/Status");
 
-        GetNode<Button>("Bar/Fit").Pressed += FitToView;
-        GetNode<CheckBox>("Bar/ShowGrid").Toggled += on => _grid.Visible = on;
-        GetNode<CheckBox>("Bar/ShowTerrain").Toggled += on => _terrain.Visible = on;
         var viewport = GetNode<Control>("Viewport");
         viewport.GuiInput += OnViewportInput;
         viewport.Resized += () => { if (!_fitted) FitToView(); };
         viewport.MouseExited += () => ShowHover(null);
 
+        LoadMap(DefaultMapPath);
+    }
+
+    // ---- Public controls (used by the menu bar) -----------------------------------------------
+
+    /// <summary>The res:// path of the map on screen, or null when none loaded.</summary>
+    public string? CurrentPath { get; private set; }
+
+    public bool GridVisible { get => _grid.Visible; set => _grid.Visible = value; }
+    public bool TerrainVisible { get => _terrain.Visible; set => _terrain.Visible = value; }
+
+    /// <summary>Map files (res:// paths) in the maps folder, sorted by name.</summary>
+    public static List<string> AvailableMaps()
+    {
+        var folder = DefaultMapPath[..(DefaultMapPath.LastIndexOf('/') + 1)];
+        return DirAccess.GetFilesAt(folder)
+            .Where(f => f.EndsWith(".map.json", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .Select(f => folder + f)
+            .ToList();
+    }
+
+    /// <summary>Loads a map file and shows it. On failure the current map stays and the reason is returned.</summary>
+    public string? LoadMap(string path)
+    {
         try
         {
-            LoadMap();
+            Show(path, ReadMap(path));
+            return null;
         }
         catch (Exception e) when (e is MapException or InvalidOperationException)
         {
             _status.Text = e.Message;
+            return e.Message;
         }
     }
 
-    private void LoadMap()
+    private static BattleMap ReadMap(string path)
     {
-        string json = FileAccess.GetFileAsString(MapPath);
+        string json = FileAccess.GetFileAsString(path);
         if (FileAccess.GetOpenError() != Error.Ok)
-            throw new MapException($"Can't read {MapPath}: {FileAccess.GetOpenError()}.");
-        var map = BattleMap.Load(json);
+            throw new MapException($"Can't read {path}: {FileAccess.GetOpenError()}.");
+        return BattleMap.Load(json);
+    }
 
+    private void Show(string path, BattleMap map)
+    {
+        Texture2D? texture = null;
         if (map.Image is { } image)
         {
-            string folder = MapPath[..(MapPath.LastIndexOf('/') + 1)];
-            _background.Texture = GD.Load<Texture2D>(folder + image)
+            string folder = path[..(path.LastIndexOf('/') + 1)];
+            texture = GD.Load<Texture2D>(folder + image)
                 ?? throw new MapException($"Can't load map image {folder + image}.");
         }
+        _background.Texture = texture;
         _terrain.SetMap(map);
         _grid.SetLayout(map.Layout);
+        foreach (var child in _tokens.GetChildren()) child.QueueFree();
 
+        if (path == DefaultMapPath) AddDemoSetup(map);
+
+        _map = map;
+        CurrentPath = path;
+        _status.Text = map.Name;
+        _fitted = false;
+        FitToView();
+    }
+
+    private void AddDemoSetup(BattleMap map)
+    {
         foreach (var (id, file, col, row) in DemoTokens)
         {
             map.Place(id, new HexCoord(col, row));
@@ -113,10 +154,6 @@ public partial class MapView : Control
         var embers = new List<HexCoord> { centre };
         embers.AddRange(centre.Neighbors());
         map.AddEffect(new AreaEffect("embers", "Embers", embers, source: "demon_boss", remainingRounds: 3));
-
-        _map = map;
-        _status.Text = map.Name;
-        FitToView();
     }
 
     // ---- Zoom and pan -------------------------------------------------------------------------
@@ -125,7 +162,7 @@ public partial class MapView : Control
         ? new Vector2(m.ImageWidth, m.ImageHeight)
         : _background.Texture?.GetSize() ?? new Vector2(1024, 1024);
 
-    private void FitToView()
+    public void FitToView()
     {
         var area = GetNode<Control>("Viewport").Size;
         if (area.X < 1 || area.Y < 1) return;

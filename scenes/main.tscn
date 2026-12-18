@@ -1,9 +1,19 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainScreen.cs" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/map_view.tscn" id="2_map"]
 [ext_resource type="PackedScene" path="res://scenes/log_window.tscn" id="3_log"]
 [ext_resource type="Texture2D" path="res://icons/dice_log.svg" id="4_icon"]
+[ext_resource type="Script" path="res://scripts/MenuDock.cs" id="5_dock"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.12, 0.13, 0.16, 0.96)
+border_width_top = 1
+border_color = Color(0.4, 0.42, 0.48, 1)
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -26,9 +36,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -552.0
-offset_top = -424.0
+offset_top = -392.0
 offset_right = -12.0
-offset_bottom = -44.0
+offset_bottom = -12.0
 grow_horizontal = 0
 grow_vertical = 0
 
@@ -41,9 +51,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -68.0
-offset_top = -100.0
+offset_top = -68.0
 offset_right = -12.0
-offset_bottom = -44.0
+offset_bottom = -12.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
@@ -51,3 +61,30 @@ tooltip_text = "Show the dice log"
 icon = ExtResource("4_icon")
 icon_alignment = 1
 expand_icon = true
+
+[node name="MenuEdge" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="MenuDock" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 32.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dock")
+script = ExtResource("5_dock")
+
+[node name="Menus" type="MenuBar" parent="MenuDock"]
+layout_mode = 2
+prefer_global_menu = false
+
+[node name="File" type="PopupMenu" parent="MenuDock/Menus"]
+
+[node name="Map" type="PopupMenu" parent="MenuDock/Menus"]
+
+[node name="View" type="PopupMenu" parent="MenuDock/Menus"]

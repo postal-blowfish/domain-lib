@@ -15,7 +15,7 @@ Keep engine code free of Godot so it can move into the library unchanged.
 - `data/rules/core.rules.json`: the versioned rules pack (provisional numbers; formulas are text in the pack).
 - `data/characters/sample.character.json`: sample character. Characters store choices and current values only; maxes, recharge and tier are calculated.
 - `tests/Domain.Dice.Tests/`, `tests/Domain.Rules.Tests/`, `tests/Domain.Map.Tests/`: xUnit tests. Rules and map tests load the real files in `data/`.
-- `scripts/`, `scenes/`: Godot side (namespace `DomainLib`). `scenes/main.tscn` is the main scene (`scripts/MainScreen.cs`): the map view (`scenes/map_view.tscn`, `scripts/map/`) fills the window and the dice log (`scenes/log_window.tscn`) floats in the lower right, minimizing to a dice icon (`icons/`). Grid shader in `shaders/`.
+- `scripts/`, `scenes/`: Godot side (namespace `DomainLib`). `scenes/main.tscn` is the main scene (`scripts/MainScreen.cs`): the map view (`scenes/map_view.tscn`, `scripts/map/`) fills the window and the dice log (`scenes/log_window.tscn`) floats in the lower right, minimizing to a dice icon (`icons/`). A menu bar (`scripts/MenuDock.cs`) docks along the bottom and auto-hides off the edge. Grid shader in `shaders/`.
 - `DomainLib.csproj` excludes `engine/**` and `tests/**` from its own compile and references the engine projects.
 - `engine/` and `tests/` carry a `.gdignore` so Godot doesn't import them.
 - `docs/NOTES.md` (plan), `docs/design-ideas.md` (parked ideas, not decisions).

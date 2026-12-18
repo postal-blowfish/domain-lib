@@ -24,7 +24,8 @@ Saved characters should record which rules version built them.
   map can answer "what is here" and the effect applies itself at turn start (`BattleMap.EffectsOnTurnStart`).
 - Several tokens may share a cell for now; nothing enforces one per cell yet.
 - Godot view: background, a translucent brown-orange tint on challenging cells, a fixed grid drawn with a
-  shader that inverts the brightness underneath, tokens. Pan: right/middle-drag on an empty cell, Shift +
+  shader that inverts the brightness underneath, tokens. The old toolbar (Fit, Terrain, Grid) moved into the View menu; the hover readout is in
+  the top-left corner. Pan: right/middle-drag on an empty cell, Shift +
   mouse move, WASD/arrows (once the map, not the log input, has focus), one-finger drag on empty map. Zoom:
   wheel, trackpad pinch, two-finger pinch. Left button kept free for tokens. Any point of the map, edges
   included, can be brought to the view centre, but no further. Token placement and the
@@ -33,6 +34,11 @@ Saved characters should record which rules version built them.
 ## To do
 - Dice log as a floating panel in the lower right that minimizes to a dice icon (done 2026-12-18; history is
   kept while minimized).
+- Menu bar along the bottom that hides off the edge (done 2026-12-18): File (save/load map states, placeholders),
+  Map (switch map; edit and new map are placeholders until the editor), View (fit, terrain, grid, dice log,
+  auto-hide). Maybe later: a setting to move the bar to the top.
+- File > Save/Load Map State: save and load token positions, effects and the like.
+- Map > Edit Map and New Map: the map editor.
 - Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.
 - When the log is minimized, the icon shows an indicator when a new entry matches the notification settings.
 
