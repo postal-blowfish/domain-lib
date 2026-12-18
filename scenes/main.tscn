@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/map_view.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://scenes/log_window.tscn" id="2_log"]
+
+[node name="Main" type="HSplitContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MapView" parent="." instance=ExtResource("1_map")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+
+[node name="LogWindow" parent="." instance=ExtResource("2_log")]
+layout_mode = 2
+size_flags_horizontal = 3

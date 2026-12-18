@@ -15,6 +15,18 @@ Saved characters should record which rules version built them.
 3. Hex map, tokens and movement.
 4. Range, turn tracker, dice roller with a log.
 
+## Map (first slice, 2026-12-18)
+- Engine side in `engine/Domain.Map`: hex grid geometry, cell states from the map file, a table of cell
+  inhabitants (token to cell, cell to tokens) and a table of cell conditions.
+- **Provisional, open question:** should cells hold area effects, or should each effect enforce itself on
+  the active token when its turn starts? Built for now as: the effect owns its record (id, source, cells,
+  duration, later its rules) and the map keeps an index from each cell to the effects covering it, so the
+  map can answer "what is here" and the effect applies itself at turn start (`BattleMap.EffectsOnTurnStart`).
+- Several tokens may share a cell for now; nothing enforces one per cell yet.
+- Godot view: background, a translucent brown-orange tint on challenging cells, a fixed grid drawn with a
+  shader that inverts the brightness underneath, tokens; drag to pan, wheel to zoom. Token placement and the
+  sample "Embers" effect are demo data in `MapView` until there is a scenario file.
+
 ## Workflow
 domain-lib is the test bed; port to a library after testing.
 

@@ -1,0 +1,75 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/MapView.cs" id="1_view"]
+[ext_resource type="Script" path="res://scripts/map/TerrainLayer.cs" id="2_terrain"]
+[ext_resource type="Script" path="res://scripts/map/HexGridLayer.cs" id="3_grid"]
+[ext_resource type="Shader" path="res://shaders/grid_invert.gdshader" id="4_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+shader = ExtResource("4_shader")
+shader_parameter/opacity = 0.8
+shader_parameter/push = 0.45
+
+[node name="MapView" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_view")
+
+[node name="Viewport" type="Control" parent="."]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="Viewport"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.08, 0.1, 1)
+
+[node name="World" type="Node2D" parent="Viewport"]
+
+[node name="Background" type="Sprite2D" parent="Viewport/World"]
+centered = false
+
+[node name="Terrain" type="Node2D" parent="Viewport/World"]
+script = ExtResource("2_terrain")
+
+[node name="Grid" type="Node2D" parent="Viewport/World"]
+material = SubResource("ShaderMaterial_grid")
+script = ExtResource("3_grid")
+
+[node name="Tokens" type="Node2D" parent="Viewport/World"]
+
+[node name="Bar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Bar"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "Loading map..."
+
+[node name="ShowTerrain" type="CheckBox" parent="Bar"]
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Terrain"
+
+[node name="ShowGrid" type="CheckBox" parent="Bar"]
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Grid"
+
+[node name="Fit" type="Button" parent="Bar"]
+layout_mode = 2
+focus_mode = 0
+text = "Fit"

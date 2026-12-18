@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="engine/Domain.Dice/Domain.Dice.csproj" />
     <ProjectReference Include="engine/Domain.Rules/Domain.Rules.csproj" />
+    <ProjectReference Include="engine/Domain.Map/Domain.Map.csproj" />
   </ItemGroup>
 </Project>

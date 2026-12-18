@@ -10,10 +10,12 @@ Keep engine code free of Godot so it can move into the library unchanged.
 ## Layout
 - `engine/Domain.Dice/`: dice expression engine, plain C# (net10.0), no Godot. Namespace `Domain.Dice`.
 - `engine/Domain.Rules/`: rules pack loader, character model and sheet, result tiers, odds. No Godot. Namespace `Domain.Rules`.
+- `engine/Domain.Map/`: hex grid geometry, map file loader, cell states, inhabitants and area effects (effects provisional). No Godot. Namespace `Domain.Map`.
+- `data/maps/`: map files (`*.map.json` plus background image); `data/tokens/`: token portraits.
 - `data/rules/core.rules.json`: the versioned rules pack (provisional numbers; formulas are text in the pack).
 - `data/characters/sample.character.json`: sample character. Characters store choices and current values only; maxes, recharge and tier are calculated.
-- `tests/Domain.Dice.Tests/`, `tests/Domain.Rules.Tests/`: xUnit tests. Rules tests load the real files in `data/`.
-- `scripts/`, `scenes/`: Godot side (namespace `DomainLib`). `scenes/log_window.tscn` is the main scene.
+- `tests/Domain.Dice.Tests/`, `tests/Domain.Rules.Tests/`, `tests/Domain.Map.Tests/`: xUnit tests. Rules and map tests load the real files in `data/`.
+- `scripts/`, `scenes/`: Godot side (namespace `DomainLib`). `scenes/main.tscn` is the main scene: map view (`scenes/map_view.tscn`, `scripts/map/`) beside the log (`scenes/log_window.tscn`). Grid shader in `shaders/`.
 - `DomainLib.csproj` excludes `engine/**` and `tests/**` from its own compile and references the engine projects.
 - `engine/` and `tests/` carry a `.gdignore` so Godot doesn't import them.
 - `docs/NOTES.md` (plan), `docs/design-ideas.md` (parked ideas, not decisions).
