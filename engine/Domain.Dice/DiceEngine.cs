@@ -1,8 +1,9 @@
 namespace Domain.Dice;
 
 /// <summary>
-/// Front door to the dice system: parse the text (holding any target aside), roll the expression,
-/// then judge the total against the target.
+/// Front door to the dice system: parse the text (holding any target aside), validate both sides,
+/// roll the expression, resolve the target, then judge one against the other.
+/// Nothing is rolled unless the whole input is valid.
 /// </summary>
 public sealed class DiceEngine
 {
@@ -23,10 +24,19 @@ public sealed class DiceEngine
     /// <summary>Parses and rolls <paramref name="input"/>. Throws <see cref="DiceException"/> with a user-facing message on bad input.</summary>
     public RollResult Roll(string input)
     {
+        var division = Settings.Division;
         var parsed = RollParser.Parse(input, Settings.Validation);
-        var (total, detail) = ExpressionEvaluator.Evaluate(parsed.Expression, _roller, Symbols, Settings.Division);
-        RollOutcome? outcome = parsed.Target is int target ? Judge(total, target) : null;
-        return new RollResult(input.Trim(), detail, total, parsed.Target, outcome);
+
+        ExpressionEvaluator.Validate(parsed.Expression, Symbols, division);
+        if (parsed.Target is Expr targetExpr)
+            ExpressionEvaluator.Validate(targetExpr, Symbols, division);
+
+        var (total, detail) = ExpressionEvaluator.EvaluateValidated(parsed.Expression, _roller, Symbols, division);
+        if (parsed.Target is not Expr t)
+            return new RollResult(input.Trim(), detail, total, null, null, null);
+
+        var (target, targetDetail) = ExpressionEvaluator.EvaluateValidated(t, _roller, Symbols, division);
+        return new RollResult(input.Trim(), detail, total, target, targetDetail, Judge(total, target));
     }
 
     /// <summary>Success when the total meets or beats the target.</summary>

@@ -1,14 +1,38 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Domain.Dice;
 
-/// <summary>Evaluates an <see cref="Expr"/> to a total, building the detailed breakdown as it goes.</summary>
+/// <summary>Validates and evaluates an <see cref="Expr"/>, building the detailed breakdown as it goes.</summary>
 public static class ExpressionEvaluator
 {
+    /// <summary>
+    /// Checks everything that can be checked without rolling: every symbol is defined, and no
+    /// division is by a dice-free part that comes to zero. Throws <see cref="DiceException"/> on the first problem.
+    /// </summary>
+    public static void Validate(Expr expr, SymbolTable symbols, DivisionMode division)
+    {
+        try
+        {
+            ValidateNode(expr, symbols, division);
+        }
+        catch (OverflowException)
+        {
+            throw new DiceException("Result is too large.");
+        }
+    }
+
+    /// <summary>Validates, then rolls and evaluates.</summary>
     public static (int Total, string Detail) Evaluate(Expr expr, IDiceRoller roller, SymbolTable symbols, DivisionMode division)
     {
-        CheckSymbols(expr, symbols); // fail before any dice are rolled
+        Validate(expr, symbols, division);
+        return EvaluateValidated(expr, roller, symbols, division);
+    }
+
+    /// <summary>Rolls and evaluates an expression that has already passed <see cref="Validate"/>.</summary>
+    public static (int Total, string Detail) EvaluateValidated(Expr expr, IDiceRoller roller, SymbolTable symbols, DivisionMode division)
+    {
         try
         {
             return Eval(expr, roller, symbols, division, tight: false);
@@ -19,16 +43,44 @@ public static class ExpressionEvaluator
         }
     }
 
-    private static void CheckSymbols(Expr expr, SymbolTable symbols)
+    private static void ValidateNode(Expr expr, SymbolTable symbols, DivisionMode division)
     {
         switch (expr)
         {
             case SymbolExpr s when !symbols.TryGet(s.Name, out _):
                 throw new DiceException($"Unknown symbol '{s.Name}'.");
-            case GroupExpr g: CheckSymbols(g.Inner, symbols); break;
-            case NegateExpr n: CheckSymbols(n.Operand, symbols); break;
-            case BinaryExpr b: CheckSymbols(b.Left, symbols); CheckSymbols(b.Right, symbols); break;
+            case GroupExpr g:
+                ValidateNode(g.Inner, symbols, division);
+                break;
+            case NegateExpr n:
+                ValidateNode(n.Operand, symbols, division);
+                break;
+            case BinaryExpr b:
+                ValidateNode(b.Left, symbols, division);
+                ValidateNode(b.Right, symbols, division);
+                // A dice-free divisor can be worked out now; refuse zero before anything is rolled.
+                if (b.Op == '/' && !ContainsDice(b.Right) &&
+                    Eval(b.Right, NoDice.Instance, symbols, division, tight: false).Item1 == 0)
+                    throw new DiceException("Division by zero.");
+                break;
         }
+    }
+
+    private static bool ContainsDice(Expr expr) => expr switch
+    {
+        DiceExpr => true,
+        GroupExpr g => ContainsDice(g.Inner),
+        NegateExpr n => ContainsDice(n.Operand),
+        BinaryExpr b => ContainsDice(b.Left) || ContainsDice(b.Right),
+        _ => false,
+    };
+
+    /// <summary>Used to evaluate dice-free parts during validation; rolling through it is a bug.</summary>
+    private sealed class NoDice : IDiceRoller
+    {
+        public static readonly NoDice Instance = new();
+        public IReadOnlyList<int> Roll(int count, int faces) =>
+            throw new InvalidOperationException("Dice rolled during validation.");
     }
 
     // "tight" means the node is an operand of *, /, unary minus or the right side of -,
@@ -88,7 +140,7 @@ public static class ExpressionEvaluator
         }
     }
 
-    /// <summary>Truncate rounds down (7/2 = 3); Round sends .5 and above up (5/2 = 3, 7/3 = 2).</summary>
+    /// <summary>Truncate rounds down (7/2 = 3, -7/2 = -4); Round sends .5 and above up (5/2 = 3, 7/3 = 2).</summary>
     public static int Divide(int left, int right, DivisionMode mode)
     {
         if (right == 0)

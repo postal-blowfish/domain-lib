@@ -53,7 +53,7 @@ public partial class LogWindow : Control
         _settingsDialog.VisibilityChanged += () => { if (!_settingsDialog.Visible) _input.GrabFocus(); };
         _input.TextSubmitted += OnSubmitted;
 
-        Write("Type a roll such as 2d20+TAL | 34, or a command.", InfoColor);
+        Write("Type a roll such as 2d20+TAL | 34 or 2d20+TAL | 1d20+DEF, or a command.", InfoColor);
         Write(CommandHelp, InfoColor);
         _input.GrabFocus();
     }
@@ -115,9 +115,10 @@ public partial class LogWindow : Control
         switch (command)
         {
             case "/set":
-                if (args.Length != 2 || !int.TryParse(args[1], out int value))
-                    throw new DiceException("Usage: /set SYMBOL value (value is a whole number)");
-                _engine.Symbols.Set(args[0], value);
+                if (args.Length != 2)
+                    throw new DiceException("Usage: /set SYMBOL value (value is a whole number, negatives allowed)");
+                _engine.Symbols.Set(args[0], args[1]);
+                _engine.Symbols.TryGet(args[0], out int value);
                 Write($"{args[0].ToUpperInvariant()} = {value}", InfoColor);
                 break;
 

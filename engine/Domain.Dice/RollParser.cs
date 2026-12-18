@@ -3,12 +3,17 @@ using System.Globalization;
 
 namespace Domain.Dice;
 
-/// <summary>A parsed roll: the expression to roll and, if given, the target it is held against.</summary>
-public sealed record ParsedRoll(Expr Expression, int? Target);
+/// <summary>
+/// A parsed roll: the expression to roll and, if given, the target expression it is held against.
+/// The target is as flexible as the roll itself (dice, symbols, numbers, operators), so
+/// "2d20+TAL | DT+5" and contested rolls like "2d20+TAL | 1d20+DEF" both work.
+/// </summary>
+public sealed record ParsedRoll(Expr Expression, Expr? Target);
 
 /// <summary>
-/// Turns text such as "2d20+TAL | 34" into a <see cref="ParsedRoll"/>.
-/// The target after "|" is peeled off here and held; the roller never sees it.
+/// Turns text such as "2d20+TAL | DT+5" into a <see cref="ParsedRoll"/>.
+/// The target after "|" is peeled off here and held; the roller never sees the comparison.
+/// Both sides are fully parsed and dice-validated before anything is returned.
 /// </summary>
 public static class RollParser
 {
@@ -17,32 +22,23 @@ public static class RollParser
         if (string.IsNullOrWhiteSpace(input))
             throw new DiceException("Nothing to roll.");
 
-        string expressionText = input;
-        int? target = null;
-
         int pipe = input.IndexOf('|');
-        if (pipe >= 0)
-        {
-            if (input.IndexOf('|', pipe + 1) >= 0)
-                throw new DiceException("Only one '|' target is allowed.");
-            expressionText = input.Substring(0, pipe);
-            target = ParseTarget(input.Substring(pipe + 1));
-        }
+        if (pipe < 0)
+            return new ParsedRoll(ParseExpression(input, validation, "Nothing to roll."), null);
 
-        var tokens = Tokenize(expressionText, validation);
-        var parser = new Parser(tokens);
-        var expr = parser.ParseAll();
+        if (input.IndexOf('|', pipe + 1) >= 0)
+            throw new DiceException("Only one '|' target is allowed.");
+
+        var expr = ParseExpression(input.Substring(0, pipe), validation, "Nothing to roll before '|'.");
+        var target = ParseExpression(input.Substring(pipe + 1), validation, "Missing target after '|'.");
         return new ParsedRoll(expr, target);
     }
 
-    private static int ParseTarget(string text)
+    private static Expr ParseExpression(string text, ValidationMode validation, string emptyMessage)
     {
-        string t = text.Trim().Replace('\u2212', '-');
-        if (t.Length == 0)
-            throw new DiceException("Missing target after '|'.");
-        if (!int.TryParse(t, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value))
-            throw new DiceException($"Target must be a whole number (got '{text.Trim()}').");
-        return value;
+        if (string.IsNullOrWhiteSpace(text))
+            throw new DiceException(emptyMessage);
+        return new Parser(Tokenize(text, validation)).ParseAll();
     }
 
     // ---- Tokenizer -------------------------------------------------------

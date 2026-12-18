@@ -48,7 +48,7 @@ selection_enabled = true
 
 [node name="Input" type="LineEdit" parent="Margin/VBox"]
 layout_mode = 2
-placeholder_text = "Roll (e.g. 2d20+TAL | 34) or /command"
+placeholder_text = "Roll (e.g. 2d20+TAL | DT+5) or /command"
 keep_editing_on_text_submit = true
 
 [node name="SettingsDialog" type="AcceptDialog" parent="."]
