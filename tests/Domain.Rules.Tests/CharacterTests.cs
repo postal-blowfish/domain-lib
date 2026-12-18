@@ -17,7 +17,7 @@ public class CharacterTests
     {
         var sheet = CharacterSheet.Calculate(Rules, TestData.Sample());
         Assert.Equal(1, sheet.Tier);
-        Assert.Equal("0.1.0", sheet.RulesVersion);
+        Assert.Equal("0.2.0", sheet.RulesVersion);
 
         var body = sheet.Domains.Single(d => d.Name == "Body");
         Assert.Equal(new PoolLine("Stamina", 16, 16, 3), body.Pool);   // 12 + 1*3 + 1; recharge (3 + 0) * 1

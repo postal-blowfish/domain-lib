@@ -2,9 +2,9 @@
   // Domain RPG core rules pack. Every number here is PROVISIONAL and expected to be tuned.
   // Formulas use names, numbers, + - * and parentheses only (no dice, no division).
   "id": "domain-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "provisional",
-  "source": "Domain RPG - Redesign Decisions (2026-12-04), with pool and recharge formulas revised 2026-12-18",
+  "source": "Domain RPG - Redesign Decisions (2026-12-04), with pool and recharge formulas revised and the natural-20 rescue limited to the Messy band, 2026-12-18",
 
   "dice": { "count": 2, "faces": 20 },
 
@@ -52,7 +52,10 @@
   "outcomes": {
     "messyMargin": 3,
     "expertMargin": 10,
-    "superMinFace": 20
+    "superMinFace": 20,
+    // What a natural 20 does for a roll that missed: "MessyBand" saves only a roll within messyMargin of the
+    // target (whether or not the effect defines Messy); below that it stays a Fail. Others: "None", "AnyMiss".
+    "superRescue": "MessyBand"
   },
 
   "damage": { "breakthroughTrackDamage": 1 },

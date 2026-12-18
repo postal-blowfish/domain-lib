@@ -198,6 +198,20 @@ public sealed class OutcomeRules
     public int ExpertMargin { get; init; } = 10;
     /// <summary>A die showing this face or higher makes a Super (expansion perks lower it to 19).</summary>
     public int SuperMinFace { get; init; } = 20;
+    /// <summary>What a Super face does for a roll that missed the target.</summary>
+    public SuperRescue SuperRescue { get; init; } = SuperRescue.MessyBand;
+}
+
+/// <summary>Which missed rolls a Super face (a natural 20) turns into a success.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SuperRescue>))]
+public enum SuperRescue
+{
+    /// <summary>None: a miss stays a miss.</summary>
+    None,
+    /// <summary>Only a roll in the Messy band (within messyMargin of the target), whether or not the effect defines Messy.</summary>
+    MessyBand,
+    /// <summary>Any miss (the earlier rule).</summary>
+    AnyMiss,
 }
 
 public sealed class DamageRules
