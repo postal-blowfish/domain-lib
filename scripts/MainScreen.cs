@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DomainLib.Editor;
 using DomainLib.Map;
+using DomainLib.Play;
 using Godot;
 
 namespace DomainLib;
@@ -34,6 +35,8 @@ public partial class MainScreen : Control
     private float _logHeight;
     private float _iconHeight;
     private MapEditor _editor = null!;
+    private TokenPlay _play = null!;
+    private float _barHeight;
     private PopupMenu _mapMenu = null!;
 
     public override void _Ready()
@@ -54,6 +57,9 @@ public partial class MainScreen : Control
         _editor = GetNode<MapEditor>("MapEditor");
         _editor.Init(_mapView);
         _editor.DoneRequested += () => GuardUnsaved(_editor.Close);
+        _play = GetNode<TokenPlay>("ActionBar");
+        _play.Init(_mapView, _log.Note);
+        _barHeight = _play.OffsetBottom - _play.OffsetTop;
         // Quitting goes through the unsaved-changes check too.
         GetTree().AutoAcceptQuit = false;
 
@@ -83,6 +89,8 @@ public partial class MainScreen : Control
         _log.OffsetTop = bottom - _logHeight;
         _icon.OffsetBottom = bottom;
         _icon.OffsetTop = bottom - _iconHeight;
+        _play.OffsetBottom = bottom;
+        _play.OffsetTop = bottom - _barHeight;
 
         // The edge hint shows only while the bar is tucked away, fading out as it rolls in.
         _edge.Modulate = new Color(1, 1, 1, 1 - _dock.Shown);
@@ -148,7 +156,7 @@ public partial class MainScreen : Control
             switch ((MapItem)(int)id)
             {
                 case MapItem.Edit: EditCurrentMap(); break;
-                case MapItem.New: GuardUnsaved(() => { _editor.Close(); PickNewMapImage(); }); break;
+                case MapItem.New: GuardUnsaved(() => { _editor.Close(); _play.Select(null); PickNewMapImage(); }); break;
             }
         };
     }
@@ -156,10 +164,12 @@ public partial class MainScreen : Control
     // ---- Map editor ---------------------------------------------------------------------------
 
     public MapEditor Editor => _editor;
+    public TokenPlay Play => _play;
 
     public void EditCurrentMap()
     {
         if (_editor.IsOpen || _mapView.CurrentPath is not { } path) return;
+        _play.Select(null);
         if (_editor.OpenExisting(path) is { } error) ShowError(error);
     }
 

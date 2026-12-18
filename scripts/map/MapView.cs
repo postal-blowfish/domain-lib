@@ -28,16 +28,19 @@ public partial class MapView : Control
     private const float GridLinePixels = 1.5f;
     private const float KeyPanSpeed = 700f;   // screen pixels per second
 
-    // Demo setup for the arena until there is a scenario file: who stands where, and one area effect.
-    private static readonly (string Id, string Image, int Col, int Row)[] DemoTokens =
+    // Demo setup for the arena until there is a scenario file: who stands where, how far each moves in a
+    // turn (arbitrary values for now), and one area effect.
+    private static readonly (string Id, string Image, int Col, int Row, int Speed)[] DemoTokens =
     [
-        ("knight", "token_knight.png", 11, 20),
-        ("cleric", "token_cleric.png", 12, 21),
-        ("mage", "token_mage.png", 13, 20),
-        ("rogue", "token_rogue.png", 9, 18),
-        ("beast", "token_beast.png", 17, 9),
-        ("demon_boss", "token_demon_boss.png", 12, 8),
+        ("knight", "token_knight.png", 11, 20, 5),
+        ("cleric", "token_cleric.png", 12, 21, 5),
+        ("mage", "token_mage.png", 13, 20, 6),
+        ("rogue", "token_rogue.png", 9, 18, 7),
+        ("beast", "token_beast.png", 17, 9, 8),
+        ("demon_boss", "token_demon_boss.png", 12, 8, 6),
     ];
+    private const float StepSeconds = 0.09f;   // token walk animation, per cell
+    private const float ClickSlop = 6f;         // a press that moves further than this is a drag, not a click
 
     private Node2D _world = null!;
     private Sprite2D _background = null!;
@@ -50,6 +53,9 @@ public partial class MapView : Control
     private bool _editMode;
     private bool _painting;
     private HexCoord? _lastPaintCell;
+    private ReachLayer _reach = null!;
+    private SelectionLayer _selection = null!;
+    private Vector2? _leftPressAt;
 
     private BattleMap? _map;
     private bool _mouseDragging;
@@ -71,6 +77,8 @@ public partial class MapView : Control
         _tokens = GetNode<Node2D>("Viewport/World/Tokens");
         _status = GetNode<Label>("Viewport/Status");
         _cursor = GetNode<CursorLayer>("Viewport/World/Cursor");
+        _reach = GetNode<ReachLayer>("Viewport/World/Reach");
+        _selection = GetNode<SelectionLayer>("Viewport/World/Selection");
 
         var viewport = GetNode<Control>("Viewport");
         viewport.GuiInput += OnViewportInput;
@@ -91,6 +99,42 @@ public partial class MapView : Control
     {
         get => _terrainWanted;
         set { _terrainWanted = value; _terrain.Visible = value || _editMode; }
+    }
+
+    // ---- Play: tokens and movement -----------------------------------------------------------
+
+    /// <summary>Movement values and what each token has spent this turn, for the map on screen.</summary>
+    public MovementTracker Movement { get; private set; } = new();
+
+    /// <summary>A left click (not a drag) in play, with the cell under it (null when off the grid).</summary>
+    public event Action<HexCoord?>? CellClicked;
+    /// <summary>The cell under the cursor changed (null when off the grid or the cursor left the map).</summary>
+    public event Action<HexCoord?>? CellHovered;
+    /// <summary>A map was loaded and shown (tokens and movement are fresh).</summary>
+    public event Action? MapShown;
+
+    public ReachLayer ReachOverlay => _reach;
+    public SelectionLayer SelectionOverlay => _selection;
+
+    public void SetStatus(string text) => _status.Text = text;
+
+    public Sprite2D? TokenSprite(string id) => _tokens.GetNodeOrNull<Sprite2D>(id);
+
+    /// <summary>Walks a token's sprite along a path of cells, then calls back.</summary>
+    public void AnimateMove(string id, IReadOnlyList<HexCoord> path, Action? done = null)
+    {
+        if (_map is null || TokenSprite(id) is not { } sprite || path.Count == 0) { done?.Invoke(); return; }
+        var tween = CreateTween();
+        foreach (var cell in path)
+            tween.TweenProperty(sprite, "position", ToVector(_map.Layout.CenterOf(cell)), StepSeconds);
+        if (done is not null) tween.TweenCallback(Callable.From(done));
+    }
+
+    private HexCoord? CellAtScreen(Vector2 screenPoint)
+    {
+        if (_map is null) return null;
+        var local = (screenPoint - _world.Position) / _world.Scale.X;
+        return _map.Layout.CellAt(new PixelPoint(local.X, local.Y));
     }
 
     // ---- Edit mode ----------------------------------------------------------------------------
@@ -203,7 +247,8 @@ public partial class MapView : Control
         _background.Texture = texture;
         _terrain.SetMap(map);
         _grid.SetLayout(map.Layout);
-        foreach (var child in _tokens.GetChildren()) child.QueueFree();
+        foreach (var child in _tokens.GetChildren()) { _tokens.RemoveChild(child); child.QueueFree(); }
+        Movement = new MovementTracker();
 
         if (path == DefaultMapPath) AddDemoSetup(map);
 
@@ -212,6 +257,7 @@ public partial class MapView : Control
         _status.Text = map.Name;
         _fitted = false;
         FitToView();
+        MapShown?.Invoke();
     }
 
     /// <summary>
@@ -228,9 +274,10 @@ public partial class MapView : Control
 
     private void AddDemoSetup(BattleMap map)
     {
-        foreach (var (id, file, col, row) in DemoTokens)
+        foreach (var (id, file, col, row, speed) in DemoTokens)
         {
             map.Place(id, new HexCoord(col, row));
+            Movement.Register(id, speed);
             var sprite = new Sprite2D { Name = id, Texture = GD.Load<Texture2D>(TokenFolder + file) };
             if (sprite.Texture is null) continue;
             float diameter = (float)map.Layout.HexWidth * 0.92f;
@@ -269,6 +316,7 @@ public partial class MapView : Control
         _grid.LineWidth = GridLinePixels / zoom;
         _terrain.LineWidth = 3f / zoom;
         _cursor.LineWidth = GridLinePixels / zoom;
+        _selection.LineWidth = GridLinePixels / zoom;
     }
 
     private void ZoomAround(Vector2 screenPoint, float factor)
@@ -343,6 +391,16 @@ public partial class MapView : Control
                     if (left.Pressed) StartStroke(left.Position, left.CtrlPressed);
                     else EndStroke();
                 }
+                else if (!_editMode)
+                {
+                    // In play a click selects or moves; a press that turns into a drag (a touch pan) isn't a click.
+                    if (left.Pressed) _leftPressAt = left.Position;
+                    else if (_leftPressAt is { } at)
+                    {
+                        _leftPressAt = null;
+                        if (at.DistanceTo(left.Position) <= ClickSlop) CellClicked?.Invoke(CellAtScreen(left.Position));
+                    }
+                }
                 break;
             case InputEventMagnifyGesture magnify:
                 ZoomAround(magnify.Position, magnify.Factor);
@@ -410,5 +468,6 @@ public partial class MapView : Control
         }
         _status.Text = cell is { } c ? _map.Describe(c) : _map.Name;
         _cursor.Show(_map, cell);
+        CellHovered?.Invoke(cell);
     }
 }

@@ -68,6 +68,9 @@ public partial class LogWindow : Control
     /// <summary>Raised by the minimize button; whoever hosts the log decides how to hide it.</summary>
     public event Action? MinimizeRequested;
 
+    /// <summary>Adds a line from elsewhere in the game (e.g. a token's move) to the log.</summary>
+    public void Note(string text) => Write(text, InfoColor);
+
     /// <summary>Puts the cursor in the roll box.</summary>
     public void FocusInput() => _input.GrabFocus();
 

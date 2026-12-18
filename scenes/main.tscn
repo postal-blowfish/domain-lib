@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainScreen.cs" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/map_view.tscn" id="2_map"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/MenuDock.cs" id="5_dock"]
 [ext_resource type="Script" path="res://scripts/MenuEdgeHint.cs" id="6_edge"]
 [ext_resource type="Script" path="res://scripts/editor/MapEditor.cs" id="7_editor"]
+[ext_resource type="Script" path="res://scripts/play/TokenPlay.cs" id="8_play"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_editor"]
 content_margin_left = 12.0
@@ -57,6 +58,20 @@ offset_right = 380.0
 offset_bottom = 400.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_editor")
 script = ExtResource("7_editor")
+
+[node name="ActionBar" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -76.0
+offset_right = 612.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_editor")
+script = ExtResource("8_play")
 
 [node name="LogWindow" parent="." instance=ExtResource("3_log")]
 layout_mode = 1

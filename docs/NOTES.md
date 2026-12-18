@@ -48,6 +48,19 @@ Saved characters should record which rules version built them.
 - Save (Ctrl+S) writes data/maps/<name>.map.json; Done leaves. Leaving, switching maps, starting a new map or
   quitting with unsaved changes asks: Save, Discard or Cancel.
 
+## Tokens and movement (2026-12-18)
+- Click a token to select it: it glows (a pulsing edge and a slight brightness lift) and gets thin corner
+  brackets. Click another token to switch; click empty ground out of reach, or press Esc, to deselect.
+- Action bar (lower left): the token's name and movement left, then Move (the default, and the only working
+  action), Skills and Powers (placeholders), four hot bar slots (placeholders) and New Round.
+- Reach: blue cells are within the token's movement, violet ones need double movement. Hovering a cell in
+  reach shows the path and its cost; clicking it walks the token there and notes the move in the log.
+- Costs: 1 per cell; impassable blocks; challenging alternates within a turn (1st one entered costs 2, 2nd
+  costs 1, 3rd costs 2...), carrying over between moves in the same turn.
+- Choices made: cells holding another token can't be entered or passed through. With no turn tracker yet,
+  New Round resets everyone's movement and challenging count. Movement values are arbitrary demo numbers
+  (knight 5, cleric 5, mage 6, rogue 7, beast 8, demon 6).
+
 ## To do
 - Dice log as a floating panel in the lower right that minimizes to a dice icon (done 2026-12-18; history is
   kept while minimized).
@@ -58,6 +71,11 @@ Saved characters should record which rules version built them.
 - Map editor, first pass (done 2026-12-18). Not in it yet: bigger brushes; editing tokens or effects; renaming a
   map; deleting maps. New map images are copied into data/maps on first save and load from disk until the Godot
   editor imports them. Saving writes into the project folder (fine for the test bed, not for an exported game).
+- Action categories (Skills, Powers...) that open into lists of options that check themselves and only
+  offer valid moves.
+- Hot bar next to the categories for presets: groups of skills and powers placed there.
+- Turn tracker: turn order and whose turn it is; movement and the challenging count should reset per turn.
+- Decide whether allies can pass through each other's cells.
 - Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.
 - When the log is minimized, the icon shows an indicator when a new entry matches the notification settings.
 
