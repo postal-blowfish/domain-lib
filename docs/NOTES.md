@@ -112,8 +112,10 @@ Saved characters should record which rules version built them.
 - Scenarios: build a scene by picking a map and placing tokens, then save that as a scenario (a save of its
   own, built on top of a map). Token placement stays out of the map editor.
 - Map-wide mechanics: decide what they are and let the Info tab edit them.
-- Exporting the game: the export filter must include *.json (map files, rules, characters) so the built-in
-  data ships.
+- Exporting (set up 2026-12-18): export_presets.cfg has a Windows Desktop preset whose non-resource filter is
+  res://data/*.json, so the rules pack, the sample character and the arena test map ship as built-in data
+  (people get a map to play with straight away). Checked with a pack-only export. Export templates aren't
+  installed yet, so a full game export needs them first.
 - Action categories (Skills, Powers...) that open into lists of options that check themselves and only
   offer valid moves.
 - Hot bar next to the categories for presets: groups of skills and powers placed there.
