@@ -11,7 +11,7 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
 shader = ExtResource("4_shader")
-shader_parameter/opacity = 0.8
+shader_parameter/opacity = 0.45
 shader_parameter/push = 0.45
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status"]

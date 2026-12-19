@@ -4,7 +4,7 @@
 shader_type canvas_item;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-uniform float opacity : hint_range(0.0, 1.0) = 0.8;
+uniform float opacity : hint_range(0.0, 1.0) = 0.45;
 uniform float push : hint_range(0.0, 1.0) = 0.45;
 
 void fragment() {

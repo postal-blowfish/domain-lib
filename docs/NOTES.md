@@ -113,7 +113,7 @@ Saved characters should record which rules version built them.
 
 ## Play-test fixes (2026-12-18)
 - WASD and the arrow keys move the map itself: W pushes it up the screen, D to the right (was the reverse).
-- Grid lines are 1 pixel (were 1.5); the cursor and selection outlines stay 1.5. Contrast unchanged for now.
+- Grid lines are 1 pixel (were 1.5) at opacity 0.45 (was 0.8); the cursor and selection outlines stay 1.5.
 - Impassable cells are shaded near-black (were mid gray).
 - Walls: every edge between an impassable cell and one that can be entered gets a 3 px light line
   (`BattleMap.WallEdges`, drawn by `scripts/map/WallLayer.cs` above the grid). Edges along the outside of the
