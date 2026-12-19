@@ -14,7 +14,7 @@ namespace DomainLib.Play;
 /// Move active (the default action).</item>
 /// <item>With Move active the reachable cells are shaded: blue within the token's movement, violet with
 /// double movement. Hovering one shows the path and its cost; clicking it walks the token there.</item>
-/// <item>Click empty ground out of reach, or press Esc, to deselect.</item>
+/// <item>Click empty ground out of reach, right-click anywhere on the map, or press Esc, to deselect.</item>
 /// <item>New Round resets everyone's movement (there is no turn tracker yet).</item>
 /// </list>
 /// Skills, Powers and the hot bar are placeholders for now. All game state is the view's
@@ -48,6 +48,7 @@ public partial class TokenPlay : PanelContainer
         _glow = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/token_selected.gdshader") };
         _view.CellClicked += OnCellClicked;
         _view.CellHovered += OnCellHovered;
+        _view.RightClicked += () => { if (_selected is not null && !_moving) Select(null); };
         _view.MapShown += () => Select(null);
         Build();
         Visible = false;

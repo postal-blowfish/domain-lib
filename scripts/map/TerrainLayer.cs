@@ -12,7 +12,7 @@ namespace DomainLib.Map;
 public partial class TerrainLayer : Node2D
 {
     public static readonly Color ChallengingTint = new(0.80f, 0.45f, 0.12f, 0.38f);
-    public static readonly Color ImpassableTint = new(0.42f, 0.42f, 0.46f, 0.62f);
+    public static readonly Color ImpassableTint = new(0.08f, 0.08f, 0.09f, 0.72f);
     public static readonly Color BorderlineColor = new(1f, 0.86f, 0.25f, 0.95f);
 
     private readonly List<(Vector2[] Hex, Color Color)> _fills = new();

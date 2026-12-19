@@ -74,7 +74,8 @@ Saved characters should record which rules version built them.
 
 ## Tokens and movement (2026-12-18)
 - Click a token to select it: it glows (a pulsing edge and a slight brightness lift) and gets thin corner
-  brackets. Click another token to switch; click empty ground out of reach, or press Esc, to deselect.
+  brackets. Click another token to switch; click empty ground out of reach, right-click anywhere on the map
+  (a right press released without dragging; right-drag still pans), or press Esc, to deselect.
 - Action bar (lower left): the token's name and movement left, then Move (the default, and the only working
   action), Skills and Powers (placeholders), four hot bar slots (placeholders) and New Round.
 - Reach: very faint teal-blue cells are within the token's movement, faint violet ones need double movement.
@@ -110,6 +111,12 @@ Saved characters should record which rules version built them.
 - Local identity: `LocalSeat.Identity`, always the GM for now. Only the GM may act; nothing is hidden from
   anyone yet. The checks sit in `Encounter.CanSee` / `CanDo` so rules can go there later.
 
+## Play-test fixes (2026-12-18)
+- WASD and the arrow keys move the map itself: W pushes it up the screen, D to the right (was the reverse).
+- Grid lines are 1 pixel (were 1.5); the cursor and selection outlines stay 1.5. Contrast unchanged for now.
+- Impassable cells are shaded near-black (were mid gray).
+- Right-click deselects (see Tokens and movement).
+
 ## UI direction
 - Show as much information as possible in the UI for now; options to suppress readouts come later.
 
@@ -134,6 +141,7 @@ Saved characters should record which rules version built them.
 - Turn tracker: turn order and whose turn it is; movement and the challenging count should reset per turn.
 - Settings to suppress UI readouts (planning readout by the cursor, status line, log notes...).
 - Decide whether allies can pass through each other's cells.
+- Selection brackets in the token's team colour (once tokens have teams).
 - Ids for maps (and other saved things) once there's a reason to point at them, e.g. from scenarios.
 - Rules for what each role and team may see and do; a way to switch the local identity to test them.
 - Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.

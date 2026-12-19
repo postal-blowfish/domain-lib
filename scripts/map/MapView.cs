@@ -25,7 +25,8 @@ public partial class MapView : Control
     private const string TokenFolder = "res://data/tokens/";
     private const float MaxZoom = 4f;
     private const float ZoomStep = 1.15f;
-    private const float GridLinePixels = 1.5f;
+    private const float GridLinePixels = 1f;       // the grid
+    private const float OutlinePixels = 1.5f;      // cursor and selection outlines
     private const float KeyPanSpeed = 700f;   // screen pixels per second
 
     // Demo setup for the arena until there is a scenario file: who stands where, how far each moves in a
@@ -56,6 +57,7 @@ public partial class MapView : Control
     private ReachLayer _reach = null!;
     private SelectionLayer _selection = null!;
     private Vector2? _leftPressAt;
+    private Vector2? _rightPressAt;   // set while a right press could still be a click (it hasn't dragged)
 
     private BattleMap? _map;
     private bool _mouseDragging;
@@ -113,6 +115,8 @@ public partial class MapView : Control
 
     /// <summary>A left click (not a drag) in play, with the cell under it (null when off the grid).</summary>
     public event Action<HexCoord?>? CellClicked;
+    /// <summary>A right click (not a drag) in play, anywhere on the map.</summary>
+    public event Action? RightClicked;
     /// <summary>The cell under the cursor changed (null when off the grid or the cursor left the map).</summary>
     public event Action<HexCoord?>? CellHovered;
     /// <summary>A map was loaded and shown (with a fresh encounter).</summary>
@@ -321,8 +325,8 @@ public partial class MapView : Control
         _world.Scale = Vector2.One * zoom;
         _grid.LineWidth = GridLinePixels / zoom;
         _terrain.LineWidth = 3f / zoom;
-        _cursor.LineWidth = GridLinePixels / zoom;
-        _selection.LineWidth = GridLinePixels / zoom;
+        _cursor.LineWidth = OutlinePixels / zoom;
+        _selection.LineWidth = OutlinePixels / zoom;
     }
 
     private void ZoomAround(Vector2 screenPoint, float factor)
@@ -363,11 +367,11 @@ public partial class MapView : Control
     {
         if (!IsVisibleInTree() || TypingSomewhere()) return;
         var dir = Vector2.Zero;
-        if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) dir.Y += 1;
-        if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) dir.Y -= 1;
-        if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) dir.X += 1;
-        if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) dir.X -= 1;
-        // The keys move the view, so the map slides the other way.
+        if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) dir.Y -= 1;
+        if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) dir.Y += 1;
+        if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) dir.X -= 1;
+        if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) dir.X += 1;
+        // The keys move the map itself: W pushes it up the screen, D to the right.
         if (dir != Vector2.Zero) PanBy(dir.Normalized() * KeyPanSpeed * (float)delta);
     }
 
@@ -388,6 +392,16 @@ public partial class MapView : Control
                 // Clicking in the map takes focus off the log input, so WASD pans afterwards.
                 if (button.Pressed) GetViewport().GuiReleaseFocus();
                 _mouseDragging = button.Pressed && IsEmptyAt(button.Position);
+                // A right press released without dragging is a click: in play it deselects.
+                if (button.ButtonIndex == MouseButton.Right)
+                {
+                    if (button.Pressed) _rightPressAt = button.Position;
+                    else if (_rightPressAt is not null)
+                    {
+                        _rightPressAt = null;
+                        if (!_editMode) RightClicked?.Invoke();
+                    }
+                }
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } left:
                 if (left.Pressed) GetViewport().GuiReleaseFocus();
@@ -415,6 +429,7 @@ public partial class MapView : Control
                 PanBy(-pan.Delta * 20);
                 break;
             case InputEventMouseMotion motion:
+                if (_rightPressAt is { } rightAt && rightAt.DistanceTo(motion.Position) > ClickSlop) _rightPressAt = null;
                 if (_mouseDragging || motion.ShiftPressed) PanBy(motion.Relative);
                 else if (_painting && motion.Device != -1) PaintAt(motion.Position);
                 ShowHover(motion.Position);
