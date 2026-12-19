@@ -98,6 +98,18 @@ Saved characters should record which rules version built them.
   New Round resets everyone's movement and challenging count. Movement values are arbitrary demo numbers
   (knight 5, cleric 5, mage 6, rogue 7, beast 8, demon 6).
 
+## Game state and actions (2026-12-18)
+- Design rules for later networking and other platforms are in CLAUDE.md ("Design rules"); nothing network
+  related is built.
+- `Encounter` (engine) holds a map in play: its tokens by permanent id (`Token`: id, name, movement value,
+  team, picture), where they stand, movement spent and the challenging count. The UI reads it and changes it
+  only with actions (`MoveToken`, `StartNewRound`) through `Encounter.Apply`, which checks them first and
+  keeps a history of applied actions.
+- Ids look like "token-" plus 32 hex digits. The demo party gets new ids each time the arena loads (there's
+  no scenario file to keep them in yet); the Embers effect got an id too and points at the demon by id.
+- Local identity: `LocalSeat.Identity`, always the GM for now. Only the GM may act; nothing is hidden from
+  anyone yet. The checks sit in `Encounter.CanSee` / `CanDo` so rules can go there later.
+
 ## UI direction
 - Show as much information as possible in the UI for now; options to suppress readouts come later.
 
@@ -122,6 +134,8 @@ Saved characters should record which rules version built them.
 - Turn tracker: turn order and whose turn it is; movement and the challenging count should reset per turn.
 - Settings to suppress UI readouts (planning readout by the cursor, status line, log notes...).
 - Decide whether allies can pass through each other's cells.
+- Ids for maps (and other saved things) once there's a reason to point at them, e.g. from scenarios.
+- Rules for what each role and team may see and do; a way to switch the local identity to test them.
 - Logging system: settings for how detailed the log is, and for which kinds of messages produce notifications.
 - When the log is minimized, the icon shows an indicator when a new entry matches the notification settings.
 

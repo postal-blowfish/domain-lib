@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Domain.Map;
+using DomainLib.Play;
 using Godot;
 
 namespace DomainLib.Map;
@@ -28,15 +29,15 @@ public partial class MapView : Control
     private const float KeyPanSpeed = 700f;   // screen pixels per second
 
     // Demo setup for the arena until there is a scenario file: who stands where, how far each moves in a
-    // turn (arbitrary values for now), and one area effect.
-    private static readonly (string Id, string Image, int Col, int Row, int Speed)[] DemoTokens =
+    // turn (arbitrary values for now), and one area effect. Each token gets a new permanent id.
+    private static readonly (string Name, string Image, int Col, int Row, int Speed)[] DemoTokens =
     [
-        ("knight", "token_knight.png", 11, 20, 5),
-        ("cleric", "token_cleric.png", 12, 21, 5),
-        ("mage", "token_mage.png", 13, 20, 6),
-        ("rogue", "token_rogue.png", 9, 18, 7),
-        ("beast", "token_beast.png", 17, 9, 8),
-        ("demon_boss", "token_demon_boss.png", 12, 8, 6),
+        ("Knight", "token_knight.png", 11, 20, 5),
+        ("Cleric", "token_cleric.png", 12, 21, 5),
+        ("Mage", "token_mage.png", 13, 20, 6),
+        ("Rogue", "token_rogue.png", 9, 18, 7),
+        ("Beast", "token_beast.png", 17, 9, 8),
+        ("Demon Boss", "token_demon_boss.png", 12, 8, 6),
     ];
     private const float StepSeconds = 0.09f;   // token walk animation, per cell
     private const float ClickSlop = 6f;         // a press that moves further than this is a drag, not a click
@@ -104,14 +105,17 @@ public partial class MapView : Control
 
     // ---- Play: tokens and movement -----------------------------------------------------------
 
-    /// <summary>Movement values and what each token has spent this turn, for the map on screen.</summary>
-    public MovementTracker Movement { get; private set; } = new();
+    /// <summary>
+    /// The game state for the map on screen: its tokens, where they stand and the movement they've spent.
+    /// Read it freely; change it only with actions (<see cref="Encounter.Apply"/>).
+    /// </summary>
+    public Encounter? Encounter { get; private set; }
 
     /// <summary>A left click (not a drag) in play, with the cell under it (null when off the grid).</summary>
     public event Action<HexCoord?>? CellClicked;
     /// <summary>The cell under the cursor changed (null when off the grid or the cursor left the map).</summary>
     public event Action<HexCoord?>? CellHovered;
-    /// <summary>A map was loaded and shown (tokens and movement are fresh).</summary>
+    /// <summary>A map was loaded and shown (with a fresh encounter).</summary>
     public event Action? MapShown;
 
     public ReachLayer ReachOverlay => _reach;
@@ -121,7 +125,12 @@ public partial class MapView : Control
 
     public void SetStatus(string text) => _status.Text = text;
 
+    /// <summary>A token's picture on the map; the node is named after the token's id.</summary>
     public Sprite2D? TokenSprite(string id) => _tokens.GetNodeOrNull<Sprite2D>(id);
+
+    /// <summary>One line about a cell, with tokens by name while the encounter's map is on screen.</summary>
+    public string Describe(HexCoord cell) =>
+        Encounter is { } e && e.Map == _map ? e.Describe(cell) : _map?.Describe(cell) ?? "";
 
     /// <summary>Walks a token's sprite along a path of cells, then calls back.</summary>
     public void AnimateMove(string id, IReadOnlyList<HexCoord> path, Action? done = null)
@@ -235,10 +244,10 @@ public partial class MapView : Control
         _terrain.SetMap(map);
         _grid.SetLayout(map.Layout);
         foreach (var child in _tokens.GetChildren()) { _tokens.RemoveChild(child); child.QueueFree(); }
-        Movement = new MovementTracker();
+        Encounter = new Encounter(map);
 
         // The demo party stands on the starter arena, and on the player's saved copies of it.
-        if (MapLibrary.SlugOf(path) == MapLibrary.SlugOf(MapLibrary.StarterMap)) AddDemoSetup(map);
+        if (MapLibrary.SlugOf(path) == MapLibrary.SlugOf(MapLibrary.StarterMap)) AddDemoSetup(Encounter);
 
         _map = map;
         CurrentPath = path;
@@ -260,23 +269,32 @@ public partial class MapView : Control
         return ImageTexture.CreateFromImage(image);
     }
 
-    private void AddDemoSetup(BattleMap map)
+    private void AddDemoSetup(Encounter encounter)
     {
-        foreach (var (id, file, col, row, speed) in DemoTokens)
-        {
-            map.Place(id, new HexCoord(col, row));
-            Movement.Register(id, speed);
-            var sprite = new Sprite2D { Name = id, Texture = GD.Load<Texture2D>(TokenFolder + file) };
-            if (sprite.Texture is null) continue;
-            float diameter = (float)map.Layout.HexWidth * 0.92f;
-            sprite.Scale = Vector2.One * diameter / sprite.Texture.GetWidth();
-            sprite.Position = ToVector(map.Layout.CenterOf(new HexCoord(col, row)));
-            _tokens.AddChild(sprite);
-        }
+        foreach (var (name, file, col, row, speed) in DemoTokens)
+            encounter.AddToken(new Token(Ids.New("token"), name, speed, Image: file), new HexCoord(col, row));
+        foreach (var token in encounter.Tokens) AddSprite(encounter, token);
+
+        var map = encounter.Map;
         var centre = new HexCoord(12, 12);
         var embers = new List<HexCoord> { centre };
         embers.AddRange(centre.Neighbors());
-        map.AddEffect(new AreaEffect("embers", "Embers", embers, source: "demon_boss", remainingRounds: 3));
+        string? demon = encounter.Tokens.FirstOrDefault(t => t.Name == "Demon Boss")?.Id;
+        map.AddEffect(new AreaEffect(Ids.New("effect"), "Embers", embers, source: demon, remainingRounds: 3));
+    }
+
+    /// <summary>Shows a token's picture where it stands, if this identity may see it.</summary>
+    private void AddSprite(Encounter encounter, Token token)
+    {
+        if (!encounter.CanSee(LocalSeat.Identity, token) || token.Image is null) return;
+        if (encounter.CellOf(token.Id) is not { } cell) return;
+        var sprite = new Sprite2D { Name = token.Id, Texture = GD.Load<Texture2D>(TokenFolder + token.Image) };
+        if (sprite.Texture is null) return;
+        var layout = encounter.Map.Layout;
+        float diameter = (float)layout.HexWidth * 0.92f;
+        sprite.Scale = Vector2.One * diameter / sprite.Texture.GetWidth();
+        sprite.Position = ToVector(layout.CenterOf(cell));
+        _tokens.AddChild(sprite);
     }
 
     // ---- Zoom and pan -------------------------------------------------------------------------
@@ -454,7 +472,7 @@ public partial class MapView : Control
             var local = (p - _world.Position) / _world.Scale.X;
             cell = _map.Layout.CellAt(new PixelPoint(local.X, local.Y));
         }
-        _status.Text = cell is { } c ? _map.Describe(c) : _map.Name;
+        _status.Text = cell is { } c ? Describe(c) : _map.Name;
         _cursor.Show(_map, cell, _editMode ? BrushRadius : 0);
         CellHovered?.Invoke(cell);
     }

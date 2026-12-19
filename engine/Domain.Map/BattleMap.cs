@@ -340,12 +340,13 @@ public sealed class BattleMap
         return expired;
     }
 
-    /// <summary>One-line description of a cell: state, inhabitants and effects.</summary>
-    public string Describe(HexCoord cell)
+    /// <summary>One-line description of a cell: state, inhabitants and effects. Tokens are shown by id unless
+    /// <paramref name="nameOf"/> gives their names.</summary>
+    public string Describe(HexCoord cell, Func<string, string>? nameOf = null)
     {
         var parts = new List<string> { $"{cell}  {StateOf(cell).ToString().ToLowerInvariant()}" };
         var tokens = InhabitantsOf(cell);
-        if (tokens.Count > 0) parts.Add("tokens: " + string.Join(", ", tokens));
+        if (tokens.Count > 0) parts.Add("tokens: " + string.Join(", ", nameOf is null ? tokens : tokens.Select(nameOf)));
         var effects = EffectsAt(cell);
         if (effects.Count > 0)
             parts.Add("effects: " + string.Join(", ", effects.Select(e =>

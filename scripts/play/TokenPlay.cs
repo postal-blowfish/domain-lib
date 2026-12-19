@@ -17,7 +17,8 @@ namespace DomainLib.Play;
 /// <item>Click empty ground out of reach, or press Esc, to deselect.</item>
 /// <item>New Round resets everyone's movement (there is no turn tracker yet).</item>
 /// </list>
-/// Skills, Powers and the hot bar are placeholders for now.
+/// Skills, Powers and the hot bar are placeholders for now. All game state is the view's
+/// <see cref="Encounter"/>: this panel only reads it and sends it actions as <see cref="LocalSeat.Identity"/>.
 /// </summary>
 public partial class TokenPlay : PanelContainer
 {
@@ -122,31 +123,30 @@ public partial class TokenPlay : PanelContainer
     private void ShowReach()
     {
         var map = _view.Map;
-        _reach = _selected is not null && map is not null && _moveMode ? _view.Movement.ReachOf(map, _selected) : null;
-        _allPaths = _reach is not null ? _view.Movement.PathsFrom(map!, _selected!) : null;
+        var game = _view.Encounter;
+        bool canMove = _selected is not null && game is not null && map == game.Map && _moveMode;
+        _reach = canMove ? game!.ReachOf(_selected!) : null;
+        _allPaths = _reach is not null ? game!.PathsFrom(_selected!) : null;
         _view.ReachOverlay.Show(map, _reach);
         _view.SelectionOverlay.ShowSelection(map, _selected is not null ? map?.CellOf(_selected) : null);
         RefreshHover();
-        if (_selected is null || map is null) return;
-        var moves = _view.Movement;
-        _name.Text = Pretty(_selected);
-        int speed = moves.Speed(_selected), spent = moves.Spent(_selected);
-        IconText.Set(_moveInfo, $"{{move}} {Math.Max(0, speed - spent)} of {speed}   {{double}} {Math.Max(0, 2 * speed - spent)}", InfoColor, 13);
+        if (_selected is null || game is null) return;
+        _name.Text = game.NameOf(_selected);
+        IconText.Set(_moveInfo, $"{{move}} {game.MovementLeft(_selected)} of {game.Speed(_selected)}   {{double}} {game.DoubleMovementLeft(_selected)}", InfoColor, 13);
     }
 
-    private static string Pretty(string id) =>
-        string.Join(' ', id.Split('_', StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+    private string NameOf(string id) => _view.Encounter?.NameOf(id) ?? id;
 
     // ---- Clicks and hover ---------------------------------------------------------------------
 
     private void OnCellClicked(HexCoord? cell)
     {
-        var map = _view.Map;
-        if (_moving || map is null) return;
-        if (cell is { } c && map.InhabitantsOf(c) is { Count: > 0 } here)
+        var game = _view.Encounter;
+        if (_moving || game is null || _view.Map != game.Map) return;
+        var seat = LocalSeat.Identity;
+        if (cell is { } c && game.TokensAt(c).Where(t => game.CanSee(seat, t)).ToList() is { Count: > 0 } here)
         {
-            Select(here[^1]);
+            Select(here[^1].Id);
             return;
         }
         if (cell is { } target && _selected is not null && _reach is not null && _reach.Cells.ContainsKey(target))
@@ -159,10 +159,15 @@ public partial class TokenPlay : PanelContainer
 
     private void MoveTo(HexCoord target)
     {
-        var map = _view.Map!;
+        var game = _view.Encounter!;
         string id = _selected!;
-        var step = _view.Movement.Move(map, id, target);
         bool dash = _reach!.InDash(target);
+        var result = game.Apply(new MoveToken(id, target), LocalSeat.Identity);
+        if (!result.Applied || result.Step is not { } step)
+        {
+            _log?.Invoke($"Move turned down: {result.Reason}");
+            return;
+        }
         _moving = true;
         _reach = null;
         _view.ReachOverlay.Show(null, null);
@@ -174,8 +179,8 @@ public partial class TokenPlay : PanelContainer
             _moving = false;
             if (_selected == id) ShowReach();
         });
-        int left = Math.Max(0, _view.Movement.Speed(id) - _view.Movement.Spent(id));
-        _log?.Invoke($"{Pretty(id)} moves to {target} (cost {step.Cost}{(dash ? ", using double movement" : "")}; {left} movement left).");
+        int left = game.MovementLeft(id);
+        _log?.Invoke($"{game.NameOf(id)} moves to {target} (cost {step.Cost}{(dash ? ", using double movement" : "")}; {left} movement left).");
     }
 
     private void OnCellHovered(HexCoord? cell)
@@ -199,9 +204,9 @@ public partial class TokenPlay : PanelContainer
             tip.HideTip();
             return;
         }
-        string who = Pretty(_selected);
+        string who = NameOf(_selected);
         int moveLeft = _reach.MoveBudget, dashLeft = _reach.DashBudget;
-        string budgets = $"Left: {{move}} {moveLeft} of {_view.Movement.Speed(_selected)}   {{double}} {dashLeft}";
+        string budgets = $"Left: {{move}} {moveLeft} of {_view.Encounter!.Speed(_selected)}   {{double}} {dashLeft}";
 
         if (c == _reach.From)
         {
@@ -214,7 +219,7 @@ public partial class TokenPlay : PanelContainer
             bool inMove = _reach.InMove(c);
             var color = inMove ? SelectionLayer.InMoveColor : SelectionLayer.InDashColor;
             _view.SelectionOverlay.ShowPath(map, _reach.From, r.Path, color);
-            _view.SetStatus($"{map.Describe(c)}  |  move cost {r.Cost} ({(inMove ? "within movement" : "double movement")})");
+            _view.SetStatus($"{_view.Describe(c)}  |  move cost {r.Cost} ({(inMove ? "within movement" : "double movement")})");
             var lines = new List<string> { PathLine(map, r, inMove ? "move" : "double"), budgets };
             lines.Add(inMove
                 ? $"After: {{move}} {moveLeft - r.Cost} left"
@@ -227,16 +232,16 @@ public partial class TokenPlay : PanelContainer
         {
             // Out of reach this turn: show the way it would take, in red.
             _view.SelectionOverlay.ShowPath(map, _reach.From, far.Path, SelectionLayer.OutOfReachColor);
-            _view.SetStatus($"{map.Describe(c)}  |  out of reach: costs {far.Cost}, {dashLeft} left with double movement");
+            _view.SetStatus($"{_view.Describe(c)}  |  out of reach: costs {far.Cost}, {dashLeft} left with double movement");
             tip.ShowText($"{{out}} Planning: {who} (out of reach)", SelectionLayer.OutOfReachColor,
                 [PathLine(map, far, "out"), budgets, $"{far.Cost - dashLeft} more than {{double}} allows this turn"]);
             return;
         }
         // No way there at all (impassable, occupied or walled off): a straight red line.
         _view.SelectionOverlay.ShowPath(map, _reach.From, [c], SelectionLayer.OutOfReachColor);
-        _view.SetStatus($"{map.Describe(c)}  |  can't get there");
+        _view.SetStatus($"{_view.Describe(c)}  |  can't get there");
         string why = map.StateOf(c) == CellState.Impassable ? "Impassable"
-            : map.InhabitantsOf(c) is { Count: > 0 } there ? $"Occupied by {string.Join(", ", there.Select(Pretty))}"
+            : map.InhabitantsOf(c) is { Count: > 0 } there ? $"Occupied by {string.Join(", ", there.Select(NameOf))}"
             : "No way through";
         tip.ShowText($"{{out}} Planning: {who} (can't get there)", SelectionLayer.OutOfReachColor, [why, budgets]);
     }
@@ -252,8 +257,9 @@ public partial class TokenPlay : PanelContainer
 
     public void NewRound()
     {
-        _view.Movement.NewRound();
-        _log?.Invoke("New round: everyone's movement is reset.");
+        if (_view.Encounter is not { } game) return;
+        var result = game.Apply(new StartNewRound(), LocalSeat.Identity);
+        _log?.Invoke(result.Applied ? "New round: everyone's movement is reset." : $"New round turned down: {result.Reason}");
         ShowReach();
     }
 
