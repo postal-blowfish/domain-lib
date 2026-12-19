@@ -26,6 +26,18 @@ public readonly record struct HexCoord(int Col, int Row)
             yield return new HexCoord(Col + dc, Row + dr);
     }
 
+    /// <summary>
+    /// This cell and every cell within <paramref name="radius"/> steps of it, whether or not they are on a
+    /// map: radius 0 is the cell alone, radius 1 adds its six neighbours (7 cells).
+    /// </summary>
+    public IEnumerable<HexCoord> Disc(int radius)
+    {
+        if (radius < 0) throw new ArgumentOutOfRangeException(nameof(radius), "Radius can't be negative.");
+        for (int dr = -radius; dr <= radius; dr++)
+            for (int dq = Math.Max(-radius, -dr - radius); dq <= Math.Min(radius, -dr + radius); dq++)
+                yield return FromAxial(Q + dq, Row + dr);
+    }
+
     /// <summary>Number of cell steps between two cells.</summary>
     public int DistanceTo(HexCoord other)
     {

@@ -21,7 +21,6 @@ namespace DomainLib.Map;
 /// </summary>
 public partial class MapView : Control
 {
-    public const string DefaultMapPath = "res://data/maps/arena_floor.map.json";
     private const string TokenFolder = "res://data/tokens/";
     private const float MaxZoom = 4f;
     private const float ZoomStep = 1.15f;
@@ -87,7 +86,7 @@ public partial class MapView : Control
         Tip = new CursorTip { Name = "CursorTip" };
         viewport.AddChild(Tip);
 
-        LoadMap(DefaultMapPath);
+        LoadMap(MapLibrary.StartupPath());
     }
 
     // ---- Public controls (used by the menu bar) -----------------------------------------------
@@ -154,6 +153,9 @@ public partial class MapView : Control
     /// In edit mode tokens are hidden, overlays always show, and the left button (or one finger) paints.
     /// Panning and zooming work as in play.
     /// </summary>
+    /// <summary>In edit mode, the cursor outlines the brush: 0 = one cell, 1 = the cell and its neighbours.</summary>
+    public int BrushRadius { get; set; }
+
     public bool EditMode
     {
         get => _editMode;
@@ -209,23 +211,12 @@ public partial class MapView : Control
         StrokeEnded?.Invoke();
     }
 
-    /// <summary>Map files (res:// paths) in the maps folder, sorted by name.</summary>
-    public static List<string> AvailableMaps()
-    {
-        var folder = DefaultMapPath[..(DefaultMapPath.LastIndexOf('/') + 1)];
-        return DirAccess.GetFilesAt(folder)
-            .Where(f => f.EndsWith(".map.json", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .Select(f => folder + f)
-            .ToList();
-    }
-
     /// <summary>Loads a map file and shows it. On failure the current map stays and the reason is returned.</summary>
     public string? LoadMap(string path)
     {
         try
         {
-            Show(path, ReadMap(path));
+            Show(path, MapLibrary.Read(path));
             return null;
         }
         catch (Exception e) when (e is MapException or InvalidOperationException)
@@ -235,26 +226,19 @@ public partial class MapView : Control
         }
     }
 
-    private static BattleMap ReadMap(string path)
-    {
-        string json = FileAccess.GetFileAsString(path);
-        if (FileAccess.GetOpenError() != Error.Ok)
-            throw new MapException($"Can't read {path}: {FileAccess.GetOpenError()}.");
-        return BattleMap.Load(json);
-    }
-
     private void Show(string path, BattleMap map)
     {
         Texture2D? texture = null;
         if (map.Image is { } image)
-            texture = LoadImage(path[..(path.LastIndexOf('/') + 1)] + image);
+            texture = LoadImage(MapLibrary.FolderOf(path) + image);
         _background.Texture = texture;
         _terrain.SetMap(map);
         _grid.SetLayout(map.Layout);
         foreach (var child in _tokens.GetChildren()) { _tokens.RemoveChild(child); child.QueueFree(); }
         Movement = new MovementTracker();
 
-        if (path == DefaultMapPath) AddDemoSetup(map);
+        // The demo party stands on the starter arena, and on the player's saved copies of it.
+        if (MapLibrary.SlugOf(path) == MapLibrary.SlugOf(MapLibrary.StarterMap)) AddDemoSetup(map);
 
         _map = map;
         CurrentPath = path;
@@ -471,7 +455,7 @@ public partial class MapView : Control
             cell = _map.Layout.CellAt(new PixelPoint(local.X, local.Y));
         }
         _status.Text = cell is { } c ? _map.Describe(c) : _map.Name;
-        _cursor.Show(_map, cell);
+        _cursor.Show(_map, cell, _editMode ? BrushRadius : 0);
         CellHovered?.Invoke(cell);
     }
 }

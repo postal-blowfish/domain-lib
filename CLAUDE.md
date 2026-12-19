@@ -11,7 +11,7 @@ Keep engine code free of Godot so it can move into the library unchanged.
 - `engine/Domain.Dice/`: dice expression engine, plain C# (net10.0), no Godot. Namespace `Domain.Dice`.
 - `engine/Domain.Rules/`: rules pack loader, character model and sheet, result tiers, odds. No Godot. Namespace `Domain.Rules`.
 - `engine/Domain.Map/`: hex grid geometry, map file load and save, cell states, inhabitants, area effects (provisional), the editing session (painting, grid fit, brightness auto-read, undo), and token movement (reach, costs). No Godot. Namespace `Domain.Map`.
-- `data/maps/`: map files (`*.map.json` plus background image); `data/tokens/`: token portraits.
+- `data/maps/`: built-in map files (`*.map.json` plus background image), read-only starters. Player maps save to `user://maps/` (`scripts/map/MapLibrary.cs`); `data/tokens/`: token portraits.
 - `data/rules/core.rules.json`: the versioned rules pack (provisional numbers; formulas are text in the pack).
 - `data/characters/sample.character.json`: sample character. Characters store choices and current values only; maxes, recharge and tier are calculated.
 - `tests/Domain.Dice.Tests/`, `tests/Domain.Rules.Tests/`, `tests/Domain.Map.Tests/`: xUnit tests. Rules and map tests load the real files in `data/`.

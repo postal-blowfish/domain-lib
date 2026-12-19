@@ -4,18 +4,20 @@ using Godot;
 
 namespace DomainLib.Map;
 
-/// <summary>A subtle highlight on the cell under the cursor.</summary>
+/// <summary>A subtle highlight on the cell under the cursor (or, when editing, every cell the brush covers).</summary>
 public partial class CursorLayer : Node2D
 {
     private static readonly Color Fill = new(1f, 1f, 1f, 0.10f);
     private static readonly Color Edge = new(1f, 1f, 1f, 0.45f);
 
-    private Vector2[]? _hex;
+    private Vector2[][] _hexes = [];
     private float _lineWidth = 1.5f;
 
-    public void Show(BattleMap? map, HexCoord? cell)
+    public void Show(BattleMap? map, HexCoord? cell, int radius = 0)
     {
-        _hex = map is not null && cell is { } c ? map.Layout.CornersOf(c).Select(MapView.ToVector).ToArray() : null;
+        _hexes = map is not null && cell is { } c
+            ? c.Disc(radius).Where(map.Layout.Contains).Select(h => map.Layout.CornersOf(h).Select(MapView.ToVector).ToArray()).ToArray()
+            : [];
         QueueRedraw();
     }
 
@@ -27,8 +29,10 @@ public partial class CursorLayer : Node2D
 
     public override void _Draw()
     {
-        if (_hex is null) return;
-        DrawColoredPolygon(_hex, Fill);
-        DrawPolyline([.. _hex, _hex[0]], Edge, _lineWidth);
+        foreach (var hex in _hexes)
+        {
+            DrawColoredPolygon(hex, Fill);
+            DrawPolyline([.. hex, hex[0]], Edge, _lineWidth);
+        }
     }
 }

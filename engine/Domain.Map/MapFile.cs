@@ -21,6 +21,8 @@ internal sealed class MapFile
     public string? Format { get; set; }
     public int Version { get; set; }
     public string? Name { get; set; }
+    public string? Lore { get; set; }
+    public List<MechanicEntry>? Mechanics { get; set; }
     public string? Image { get; set; }
     public int[]? ImageSize { get; set; }
     public GridSection? Grid { get; set; }
@@ -37,6 +39,12 @@ internal sealed class MapFile
         public int Columns { get; set; }
         public int Rows { get; set; }
         public double FeetPerHex { get; set; }
+    }
+
+    internal sealed class MechanicEntry
+    {
+        public string? Id { get; set; }
+        public string? Note { get; set; }
     }
 
     internal sealed class CellEntry

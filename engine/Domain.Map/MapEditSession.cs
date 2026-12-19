@@ -13,6 +13,10 @@ namespace Domain.Map;
 /// challenging cells are left alone, and other cells become impassable when darker than the threshold and
 /// clear otherwise.
 /// </para>
+/// <para>
+/// The map's name and lore are edited here too. They aren't part of undo (their text boxes have their own),
+/// but they count as unsaved changes.
+/// </para>
 /// </summary>
 public sealed class MapEditSession
 {
@@ -38,8 +42,18 @@ public sealed class MapEditSession
 
     public BattleMap Map { get; private set; }
 
+    private bool _cellsDirty;
+    private bool _infoDirty;
+
     /// <summary>True when there are changes since the map was opened or last saved.</summary>
-    public bool Dirty { get; private set; }
+    public bool Dirty
+    {
+        get => _cellsDirty || _infoDirty;
+        private set => _cellsDirty = value;
+    }
+
+    /// <summary>Brush radius 0 paints one cell; radius 1 paints the cell and its six neighbours.</summary>
+    public const int LargeBrushRadius = 1;
 
     public int UndoCount => _undo.Count;
 
@@ -58,6 +72,7 @@ public sealed class MapEditSession
     public void MarkSaved()
     {
         Dirty = false;
+        _infoDirty = false;
         // Every earlier state now differs from the saved file, so undoing back to one is an unsaved change.
         var steps = _undo.Select(u => u with { Dirty = true }).ToList();
         _undo.Clear();
@@ -83,6 +98,47 @@ public sealed class MapEditSession
         if (!Map.SetState(cell, state)) return false;
         _strokeChanged = Dirty = true;
         return true;
+    }
+
+    /// <summary>
+    /// Paints the cells within <paramref name="radius"/> of a cell (0 = that cell alone, 1 = with its six
+    /// neighbours), inside a stroke. Cells off the map are skipped. Returns how many cells changed.
+    /// </summary>
+    public int PaintBrush(HexCoord cell, int radius, CellState state)
+    {
+        int changed = 0;
+        foreach (var c in cell.Disc(radius))
+            if (Paint(c, state)) changed++;
+        return changed;
+    }
+
+    /// <summary>
+    /// Sets every cell on the map to one state, as one undo step. It's a fresh start: no cell counts as
+    /// hand-painted afterwards, so auto-read can work on all of them. Returns how many cells changed.
+    /// </summary>
+    public int Fill(CellState state)
+    {
+        EndStroke();
+        // Check first: a fill that changes nothing mustn't take an undo step (or push an old one out).
+        if (Map.Layout.AllCells().All(c => Map.StateOf(c) == state)) { _handPainted = new HashSet<HexCoord>(); return 0; }
+        Checkpoint(null);   // before clearing the hand-painted marks, so undo brings them back
+        _handPainted = new HashSet<HexCoord>();
+        int changed = 0;
+        foreach (var c in Map.Layout.AllCells())
+            if (Map.SetState(c, state)) changed++;
+        Dirty = true;
+        return changed;
+    }
+
+    /// <summary>Changes the map's name and lore. Returns true if either changed.</summary>
+    public bool SetInfo(string name, string lore)
+    {
+        string oldName = Map.Name, oldLore = Map.Lore;
+        Map.Name = name;
+        Map.Lore = lore ?? "";
+        bool changed = Map.Name != oldName || Map.Lore != oldLore;
+        if (changed) _infoDirty = true;
+        return changed;
     }
 
     public void EndStroke()
@@ -165,7 +221,7 @@ public sealed class MapEditSession
         if (kind is not null && kind == _runKind) return;
         _runKind = kind;
         if (_undoDepth == 0) return;
-        _undo.AddLast(new Snapshot(Map.Layout, Map.CopyStates(), new HashSet<HexCoord>(_handPainted), Dirty));
+        _undo.AddLast(new Snapshot(Map.Layout, Map.CopyStates(), new HashSet<HexCoord>(_handPainted), _cellsDirty));
         while (_undo.Count > _undoDepth) _undo.RemoveFirst();
     }
 

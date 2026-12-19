@@ -45,8 +45,32 @@ Saved characters should record which rules version built them.
 - Every slider has a number box that can be typed into.
 - Undo: Ctrl+Z, 3 steps by default (Steps kept on the panel, saved in settings). One stroke, or one slider drag,
   is one step.
-- Save (Ctrl+S) writes data/maps/<name>.map.json; Done leaves. Leaving, switching maps, starting a new map or
-  quitting with unsaved changes asks: Save, Discard or Cancel.
+- Save (Ctrl+S); Done leaves. Leaving, switching maps, starting a new map or quitting with unsaved changes
+  asks: Save, Discard or Cancel.
+
+## Map editor, loose ends (2026-12-18)
+- The panel has three tabs: Paint, Grid, Info. History and Save / Done stay below them.
+- Brushes: Small (one cell) and Large (the cell and its six neighbours). Buttons on the Paint tab, and B
+  switches. In the editor the cursor outlines every cell the brush covers. The mouse wheel still zooms;
+  whether it should switch brushes instead is an open question (see To do).
+- Fill map: Clear... or Impassable... makes every cell that state, after a confirm dialog. One undo step.
+  It's a fresh start for auto-read: no cell counts as hand-painted afterwards (undo brings the marks back).
+- Info tab: the map's name and lore. Map-wide mechanics are a placeholder: the file carries a
+  "mechanics" list ({id, note}), the tab lists any, nothing uses them yet. Name and lore count as unsaved
+  changes but aren't part of undo (the text boxes have their own).
+- Where maps live:
+  - user://maps/ is the player's folder (on Windows, %APPDATA%/Godot/app_userdata/Domain Lib/maps). New maps,
+    saves, copies and renames go there, so saving works in an exported game.
+  - res://data/maps/ holds the built-in starters, read-only. Saving an edited built-in writes a copy with the
+    same file name into user://maps/, and the copy is used instead of the built-in from then on (the starter
+    arena, and its demo party, included). Delete the copy to get the original back.
+  - Map > Open Map File... opens a .map.json from anywhere on disk; saving writes it back in place.
+- Map menu: Rename Map... (your maps only; changes the name and the file name to match), Duplicate Map
+  (any map, copied into your folder as "Name (copy)" with its image), Delete Map... (your maps only, after a
+  confirm dialog; the image goes too unless another of your maps uses it). Switch Map lists maps by name,
+  tagged (built-in) or (file).
+- A map's image sits next to its map file and is brought along when a map is saved somewhere new.
+  In an exported game a built-in image exists only in imported form, so it's written out as a PNG then.
 
 ## Tokens and movement (2026-12-18)
 - Click a token to select it: it glows (a pulsing edge and a slight brightness lift) and gets thin corner
@@ -84,9 +108,14 @@ Saved characters should record which rules version built them.
   Map (switch map; edit and new map are placeholders until the editor), View (fit, terrain, grid, dice log,
   auto-hide). Maybe later: a setting to move the bar to the top.
 - File > Save/Load Map State: save and load token positions, effects and the like.
-- Map editor, first pass (done 2026-12-18). Not in it yet: bigger brushes; editing tokens or effects; renaming a
-  map; deleting maps. New map images are copied into data/maps on first save and load from disk until the Godot
-  editor imports them. Saving writes into the project folder (fine for the test bed, not for an exported game).
+- Map editor (first pass and loose ends done 2026-12-18). Not in it: tokens and effects (see scenarios).
+- Brush switching: buttons and B for now. The wheel zooms; decide whether the wheel (or Ctrl + wheel) should
+  switch brushes in the editor instead.
+- Scenarios: build a scene by picking a map and placing tokens, then save that as a scenario (a save of its
+  own, built on top of a map). Token placement stays out of the map editor.
+- Map-wide mechanics: decide what they are and let the Info tab edit them.
+- Exporting the game: the export filter must include *.json (map files, rules, characters) so the built-in
+  data ships.
 - Action categories (Skills, Powers...) that open into lists of options that check themselves and only
   offer valid moves.
 - Hot bar next to the categories for presets: groups of skills and powers placed there.

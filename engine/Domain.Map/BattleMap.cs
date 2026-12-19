@@ -38,10 +38,24 @@ public sealed class BattleMap
                 _states[c, r] = defaultState;
     }
 
-    public string Name { get; }
+    private string _name = "";
+
+    /// <summary>The map's display name.</summary>
+    public string Name
+    {
+        get => _name;
+        set => _name = string.IsNullOrWhiteSpace(value) ? "Untitled map" : value.Trim();
+    }
+
+    /// <summary>Free text about the place: its history, what it's like, hooks for the story.</summary>
+    public string Lore { get; set; } = "";
+
+    /// <summary>Map-wide mechanics (placeholder: carried in the file, not used yet).</summary>
+    public List<MapMechanic> Mechanics { get; } = new();
+
     public HexLayout Layout { get; }
     /// <summary>Background image file name, relative to the map file.</summary>
-    public string? Image { get; }
+    public string? Image { get; set; }
     public int ImageWidth { get; }
     public int ImageHeight { get; }
     public double FeetPerCell { get; }
@@ -82,8 +96,15 @@ public sealed class BattleMap
         if (file.ImageSize is { Length: 2 }) { w = file.ImageSize[0]; h = file.ImageSize[1]; }
         else if (file.ImageSize is not null) throw new MapException("image_size needs two numbers.");
 
-        var map = new BattleMap(string.IsNullOrWhiteSpace(file.Name) ? "Untitled map" : file.Name, layout,
-            defaultState, file.Image, w, h, g.FeetPerHex > 0 ? g.FeetPerHex : 5);
+        var map = new BattleMap(file.Name ?? "", layout, defaultState, file.Image, w, h, g.FeetPerHex > 0 ? g.FeetPerHex : 5)
+        {
+            Lore = file.Lore ?? "",
+        };
+        foreach (var m in file.Mechanics ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(m.Id)) throw new MapException("A map mechanic needs an id.");
+            map.Mechanics.Add(new MapMechanic(m.Id.Trim(), m.Note));
+        }
 
         var seen = new HashSet<HexCoord>();
         foreach (var entry in file.Cells ?? [])
@@ -134,7 +155,8 @@ public sealed class BattleMap
 
     internal BattleMap FromStates(HexLayout layout, CellState[,] states)
     {
-        var map = new BattleMap(Name, layout, CellState.Clear, Image, ImageWidth, ImageHeight, FeetPerCell);
+        var map = new BattleMap(Name, layout, CellState.Clear, Image, ImageWidth, ImageHeight, FeetPerCell) { Lore = Lore };
+        map.Mechanics.AddRange(Mechanics);
         int cols = Math.Min(layout.Columns, states.GetLength(0)), rows = Math.Min(layout.Rows, states.GetLength(1));
         for (int c = 0; c < cols; c++)
             for (int r = 0; r < rows; r++)
@@ -152,13 +174,19 @@ public sealed class BattleMap
 
     // ---- Saving ---------------------------------------------------------------------------------
 
+    private static readonly JsonSerializerOptions ReadableText = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     /// <summary>
     /// The map file text (domain_rpg_map version 1), as <see cref="Load"/> reads it. Only cells that differ
     /// from clear are listed, one per line. Tokens and effects are not part of the map file.
     /// </summary>
     public string ToJson()
     {
-        static string Str(string? s) => JsonSerializer.Serialize(s ?? "");
+        // Readable text in the file: apostrophes and accented letters as themselves, not \u escapes.
+        static string Str(string? s) => JsonSerializer.Serialize(s ?? "", ReadableText);
         static string Num(double d) => Math.Round(d, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         var stateNames = new[] { "clear", "challenging", "impassable" };
         var sb = new StringBuilder();
@@ -166,6 +194,15 @@ public sealed class BattleMap
         sb.Append($"  \"format\": \"{MapFile.ExpectedFormat}\",\n");
         sb.Append($"  \"version\": {MapFile.SupportedVersion},\n");
         sb.Append($"  \"name\": {Str(Name)},\n");
+        sb.Append($"  \"lore\": {Str(Lore)},\n");
+        sb.Append("  \"mechanics\": [");
+        for (int i = 0; i < Mechanics.Count; i++)
+        {
+            var m = Mechanics[i];
+            sb.Append(i == 0 ? "\n" : ",\n");
+            sb.Append($"    {{\"id\": {Str(m.Id)}{(m.Note is null ? "" : $", \"note\": {Str(m.Note)}")}}}");
+        }
+        sb.Append(Mechanics.Count > 0 ? "\n  ],\n" : "],\n");
         if (Image is not null) sb.Append($"  \"image\": {Str(Image)},\n");
         if (ImageWidth > 0) sb.Append($"  \"image_size\": [{ImageWidth}, {ImageHeight}],\n");
         sb.Append("  \"grid\": {\n");
