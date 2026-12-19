@@ -119,6 +119,9 @@ Saved characters should record which rules version built them.
   (`BattleMap.WallEdges`, drawn by `scripts/map/WallLayer.cs` above the grid). Edges along the outside of the
   grid aren't walls. Shown with the terrain overlays (View > Terrain, always in the editor).
 - Right-click deselects (see Tokens and movement).
+- The dice log starts minimized to its dice icon, so the keyboard goes to the map at startup (WASD pans
+  without clicking first). Its minimize button is labelled "Minimize" (was a small "_"); minimizing also
+  takes the keyboard off the log's input.
 
 ## UI direction
 - Show as much information as possible in the UI for now; options to suppress readouts come later.

@@ -52,7 +52,10 @@ public partial class MainScreen : Control
 
         _log.MinimizeRequested += Minimize;
         _icon.Pressed += Restore;
-        _icon.Visible = !_log.Visible;
+        // The log starts minimized to its dice icon, so the keyboard goes to the map (WASD pans straight away).
+        _log.Visible = false;
+        _icon.Visible = true;
+        GetViewport().GuiReleaseFocus();
         _edge = GetNode<Control>("MenuEdge");
         _edge.GuiInput += OnEdgeInput;
 
@@ -111,6 +114,7 @@ public partial class MainScreen : Control
         _log.Visible = open;
         _icon.Visible = !open;
         if (open) _log.FocusInput();
+        else if (GetViewport().GuiGetFocusOwner() is { } focus && _log.IsAncestorOf(focus)) GetViewport().GuiReleaseFocus();
         _viewMenu?.SetItemChecked(_viewMenu.GetItemIndex((int)ViewItem.DiceLog), open);
     }
 

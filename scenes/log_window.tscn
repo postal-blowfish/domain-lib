@@ -66,7 +66,7 @@ text = "Settings"
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Minimize the dice log"
-text = " _ "
+text = "Minimize"
 
 [node name="Log" type="RichTextLabel" parent="Margin/VBox"]
 layout_mode = 2
