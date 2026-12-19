@@ -155,3 +155,38 @@ public class MapFileNameTests
         Assert.Throws<MapException>(() => MapFileNames.UniqueSlug("???", taken.Contains));
     }
 }
+
+public class WallEdgeTests
+{
+    private static BattleMap Map() => new("walls", new HexLayout(10, new PixelPoint(20, 20), 6, 6));
+
+    [Fact]
+    public void A_lone_impassable_cell_has_six_wall_edges()
+    {
+        var map = Map();
+        map.SetState(new HexCoord(2, 2), CellState.Impassable);
+        Assert.Equal(6, map.WallEdges().Count);
+    }
+
+    [Fact]
+    public void Edges_between_two_impassable_cells_and_along_the_grid_edge_are_not_walls()
+    {
+        var map = Map();
+        map.SetState(new HexCoord(2, 2), CellState.Impassable);
+        map.SetState(new HexCoord(3, 2), CellState.Impassable);   // side by side: one shared edge
+        Assert.Equal(10, map.WallEdges().Count);
+        var corner = Map();
+        corner.SetState(new HexCoord(0, 0), CellState.Impassable); // top-left corner: only 2 neighbours on the grid
+        Assert.Equal(2, corner.WallEdges().Count);
+    }
+
+    [Fact]
+    public void Challenging_ground_next_to_impassable_is_a_wall_too()
+    {
+        var map = Map();
+        map.SetState(new HexCoord(2, 2), CellState.Impassable);
+        foreach (var n in new HexCoord(2, 2).Neighbors()) map.SetState(n, CellState.Challenging);
+        Assert.Equal(6, map.WallEdges().Count);
+        Assert.Empty(Map().WallEdges());
+    }
+}

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/MapView.cs" id="1_view"]
 [ext_resource type="Script" path="res://scripts/map/TerrainLayer.cs" id="2_terrain"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/map/CursorLayer.cs" id="5_cursor"]
 [ext_resource type="Script" path="res://scripts/map/ReachLayer.cs" id="6_reach"]
 [ext_resource type="Script" path="res://scripts/map/SelectionLayer.cs" id="7_selection"]
+[ext_resource type="Script" path="res://scripts/map/WallLayer.cs" id="8_walls"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
 shader = ExtResource("4_shader")
@@ -62,6 +63,9 @@ script = ExtResource("6_reach")
 [node name="Grid" type="Node2D" parent="Viewport/World"]
 material = SubResource("ShaderMaterial_grid")
 script = ExtResource("3_grid")
+
+[node name="Walls" type="Node2D" parent="Viewport/World"]
+script = ExtResource("8_walls")
 
 [node name="Cursor" type="Node2D" parent="Viewport/World"]
 script = ExtResource("5_cursor")

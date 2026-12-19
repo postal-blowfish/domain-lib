@@ -115,6 +115,9 @@ Saved characters should record which rules version built them.
 - WASD and the arrow keys move the map itself: W pushes it up the screen, D to the right (was the reverse).
 - Grid lines are 1 pixel (were 1.5); the cursor and selection outlines stay 1.5. Contrast unchanged for now.
 - Impassable cells are shaded near-black (were mid gray).
+- Walls: every edge between an impassable cell and one that can be entered gets a 3 px light line
+  (`BattleMap.WallEdges`, drawn by `scripts/map/WallLayer.cs` above the grid). Edges along the outside of the
+  grid aren't walls. Shown with the terrain overlays (View > Terrain, always in the editor).
 - Right-click deselects (see Tokens and movement).
 
 ## UI direction

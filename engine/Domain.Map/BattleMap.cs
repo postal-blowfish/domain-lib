@@ -340,6 +340,30 @@ public sealed class BattleMap
         return expired;
     }
 
+    /// <summary>
+    /// The walls: every cell edge with an impassable cell on one side and a cell that can be entered on the
+    /// other, as pairs of points. Edges along the outside of the grid aren't included.
+    /// </summary>
+    public List<(PixelPoint A, PixelPoint B)> WallEdges()
+    {
+        var edges = new List<(PixelPoint, PixelPoint)>();
+        foreach (var cell in CellsWithState(CellState.Impassable))
+        {
+            var centre = Layout.CenterOf(cell);
+            var corners = Layout.CornersOf(cell);
+            for (int i = 0; i < 6; i++)
+            {
+                var a = corners[i];
+                var b = corners[(i + 1) % 6];
+                // The neighbour across this edge: the centre mirrored through the edge's midpoint.
+                var across = new PixelPoint(a.X + b.X - centre.X, a.Y + b.Y - centre.Y);
+                if (Layout.CellAt(across) is { } other && StateOf(other) != CellState.Impassable)
+                    edges.Add((a, b));
+            }
+        }
+        return edges;
+    }
+
     /// <summary>One-line description of a cell: state, inhabitants and effects. Tokens are shown by id unless
     /// <paramref name="nameOf"/> gives their names.</summary>
     public string Describe(HexCoord cell, Func<string, string>? nameOf = null)

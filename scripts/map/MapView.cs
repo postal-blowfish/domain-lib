@@ -27,6 +27,7 @@ public partial class MapView : Control
     private const float ZoomStep = 1.15f;
     private const float GridLinePixels = 1f;       // the grid
     private const float OutlinePixels = 1.5f;      // cursor and selection outlines
+    private const float WallPixels = 3f;           // edges between impassable and open ground
     private const float KeyPanSpeed = 700f;   // screen pixels per second
 
     // Demo setup for the arena until there is a scenario file: who stands where, how far each moves in a
@@ -46,6 +47,7 @@ public partial class MapView : Control
     private Node2D _world = null!;
     private Sprite2D _background = null!;
     private TerrainLayer _terrain = null!;
+    private WallLayer _walls = null!;
     private HexGridLayer _grid = null!;
     private Node2D _tokens = null!;
     private Label _status = null!;
@@ -75,6 +77,7 @@ public partial class MapView : Control
         _world = GetNode<Node2D>("Viewport/World");
         _background = GetNode<Sprite2D>("Viewport/World/Background");
         _terrain = GetNode<TerrainLayer>("Viewport/World/Terrain");
+        _walls = GetNode<WallLayer>("Viewport/World/Walls");
         _grid = GetNode<HexGridLayer>("Viewport/World/Grid");
         _tokens = GetNode<Node2D>("Viewport/World/Tokens");
         _status = GetNode<Label>("Viewport/Status");
@@ -102,7 +105,7 @@ public partial class MapView : Control
     public bool TerrainVisible
     {
         get => _terrainWanted;
-        set { _terrainWanted = value; _terrain.Visible = value || _editMode; }
+        set { _terrainWanted = value; _terrain.Visible = _walls.Visible = value || _editMode; }
     }
 
     // ---- Play: tokens and movement -----------------------------------------------------------
@@ -176,7 +179,7 @@ public partial class MapView : Control
         {
             _editMode = value;
             _tokens.Visible = !value;
-            _terrain.Visible = _terrainWanted || value;
+            _terrain.Visible = _walls.Visible = _terrainWanted || value;
             if (!value) EndStroke();
         }
     }
@@ -190,6 +193,7 @@ public partial class MapView : Control
         if (background is not null) _background.Texture = background;
         _map = map;
         _terrain.SetMap(map, borderline);
+        _walls.SetMap(map);
         if (newGrid) _grid.SetLayout(map.Layout);
         foreach (var child in _tokens.GetChildren()) child.QueueFree();
         if (background is not null) { _fitted = false; FitToView(); }
@@ -246,6 +250,7 @@ public partial class MapView : Control
             texture = LoadImage(MapLibrary.FolderOf(path) + image);
         _background.Texture = texture;
         _terrain.SetMap(map);
+        _walls.SetMap(map);
         _grid.SetLayout(map.Layout);
         foreach (var child in _tokens.GetChildren()) { _tokens.RemoveChild(child); child.QueueFree(); }
         Encounter = new Encounter(map);
@@ -325,6 +330,7 @@ public partial class MapView : Control
         _world.Scale = Vector2.One * zoom;
         _grid.LineWidth = GridLinePixels / zoom;
         _terrain.LineWidth = 3f / zoom;
+        _walls.LineWidth = WallPixels / zoom;
         _cursor.LineWidth = OutlinePixels / zoom;
         _selection.LineWidth = OutlinePixels / zoom;
     }
