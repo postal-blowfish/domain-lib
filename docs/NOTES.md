@@ -51,8 +51,8 @@ Saved characters should record which rules version built them.
 ## Map editor, loose ends (2026-12-18)
 - The panel has three tabs: Paint, Grid, Info. History and Save / Done stay below them.
 - Brushes: Small (one cell) and Large (the cell and its six neighbours). Buttons on the Paint tab, and B
-  switches. In the editor the cursor outlines every cell the brush covers. The mouse wheel still zooms;
-  whether it should switch brushes instead is an open question (see To do).
+  switches. In the editor the cursor outlines every cell the brush covers. Decided: a key (B) toggles the
+  brush, the panel buttons cover touch screens, and the mouse wheel stays as zoom.
 - Fill map: Clear... or Impassable... makes every cell that state, after a confirm dialog. One undo step.
   It's a fresh start for auto-read: no cell counts as hand-painted afterwards (undo brings the marks back).
 - Info tab: the map's name and lore. Map-wide mechanics are a placeholder: the file carries a
@@ -109,8 +109,6 @@ Saved characters should record which rules version built them.
   auto-hide). Maybe later: a setting to move the bar to the top.
 - File > Save/Load Map State: save and load token positions, effects and the like.
 - Map editor (first pass and loose ends done 2026-12-18). Not in it: tokens and effects (see scenarios).
-- Brush switching: buttons and B for now. The wheel zooms; decide whether the wheel (or Ctrl + wheel) should
-  switch brushes in the editor instead.
 - Scenarios: build a scene by picking a map and placing tokens, then save that as a scenario (a save of its
   own, built on top of a map). Token placement stays out of the map editor.
 - Map-wide mechanics: decide what they are and let the Info tab edit them.
